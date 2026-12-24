@@ -39,4 +39,37 @@ The first command reports executed operator groups and the 15 most expensive nod
 
 The second command expects separate representative NPZ batches. Use disjoint examples. Only exact duplicate batches are rejected automatically. For classification add `--classification scores` with the actual output name to require unchanged top classes. All integer outputs must match exactly. The default floating-point threshold is 0.02 per output.
 
-The search tries all eligible direct FP32 initializer MatMuls together, then individual groups sharing an activation, sampled evenly in graph order up to the total limit. It skips Gemm and convolution. This bounded search does not test every subset. The fastest qualifying P95 per backend advances to two validation rounds in opposite orders. Both must pass the same checks or the backend keeps the original. The JSON records node names and the selection. It does not export or deploy a model. Memory and task accuracy need independent evaluation.
+The search tries all eligible direct FP32 initializer MatMuls together, then individual groups sharing an activation, sampled evenly in graph order up to the total limit. It skips Gemm and convolution. This bounded search does not test every subset. The fastest qualifying P95 per backend advances to two validation rounds in opposite orders. Both must pass the same checks or the backend keeps the original. The JSON records node names and the selection. By default no model is exported. Memory and task accuracy need independent evaluation.
+
+## Per-channel weight scales and mixed precision
+
+Reproduce the expanded BGE search from the repository root. Select a new output directory for each run.
+
+```sh
+.venv/bin/python bge_diagnosis.py --channel-search --only search --out local-results/bge-channel
+.venv/bin/python search_report.py local-results/bge-channel/channel.json local-results/bge-channel/report.html
+```
+
+For your own model, use two distinct, representative input batches.
+
+```sh
+.venv/bin/python cpu_search.py original.onnx screen.npz validation.npz \
+  --per-channel --limit 17 --mixes 10 --repeats 25 \
+  --export-dir verified > channel.json
+.venv/bin/python search_report.py channel.json report.html
+```
+
+- `--per-channel` requests a separate weight scale per output channel. Activation quantization stays dynamic. Omit this option for per-tensor weights.
+- `--limit` caps the first stage, including the full conversion. `--mixes` adds up to 32 combinations. A single group must pass output checks on both runtimes to enter the combination pool. Groups are sorted by worst relative L2 across outputs and runtimes. Consecutive windows of this ranking are tested, starting with pairs. This heuristic may miss combinations of distant groups or ones that suit only one runtime.
+- The `pareto` list includes output-compatible candidates and the reference that are not dominated on maximum relative L2, P50 and P95. It describes screening measurements only. Each backend selects its fastest qualifying P95 for validation.
+- The optional export directory must not exist yet. It is created only after a candidate passes two validation rounds. Check the backend name, trial results and SHA-256 in the JSON before using ort.onnx or ov.onnx. The two files can describe different models. No automatic deployment occurs.
+
+The offline HTML report is in Chinese. Click a plan to see its ONNX nodes. Negative P95 change means faster execution. Green marks the selected plan. A diamond marks a Pareto point.
+
+### BGE retrieval check before export
+
+The BGE wrapper uses a fresh output directory and stages models in temporary storage. It checks the six-document index and all 72 queries with batches of 24, 8 and 1. Each model builds its own index. Any relative L2 violation or previously correct answer becoming incorrect blocks approval. A rejected finalist can trigger one backup attempt using the lowest screening P95 among other qualifying candidates with drift at most 1.5%. The backup must pass both timing rounds and the same retrieval checks. This extra policy is specific to BGE. The generic CLI has no knowledge of retrieval labels.
+
+In the [recorded run](evidence/bge-channel.json), 17 of 27 plans passed output screening on each runtime. OpenVINO had no qualifying speedup. On ONNX Runtime, mix-13-0-3 lowered validation P95 from 80.07 to 75.31 ms and from 78.82 to 71.25 ms with 1.93% drift. At batch size 8 it lost one correct answer (52 to 51) and exceeded 2% drift in one batch. The backup mix-1-13-0 kept drift within tolerance, but lost one answer at batch size 24 and missed the second timing threshold. Its first timing baseline had a large outlier. These are exploratory results using previously examined questions. The backup rule was introduced after observing the initial failure.
+
+Read `selected` as the preliminary choice and `recommendation` as the result after the BGE checks. Only approved files appear under approved/ or approved-backup/. Neither runtime earned an export in this run.

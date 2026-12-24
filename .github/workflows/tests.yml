@@ -9,7 +9,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.os == 'macos-15' && 45 || 15 }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6

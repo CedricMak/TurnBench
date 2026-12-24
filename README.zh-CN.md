@@ -6,6 +6,8 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 [English](README.md) · [手动安装](QUICKSTART.md) · [工作台预览](demo/quant.png)
 
+[逐通道量化与检索复核](DIAGNOSIS.md#per-channel-weight-scales-and-mixed-precision) · [27 组实测数据](evidence/bge-channel.json)
+
 ## 快速安装
 
 在 macOS 或 Linux 上安装 Python 3.12，解压[最新版](https://github.com/CedricMak/TurnBench/releases/latest)后，在项目目录运行以下命令。安装脚本会创建或复用 .venv，安装依赖，并用内置模型验证 CPU 推理。

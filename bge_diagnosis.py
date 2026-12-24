@@ -68,7 +68,13 @@ def main():
     p.add_argument('--cache', type=Path, default=Path('.models'))
     p.add_argument('--out', type=Path, default=Path('local-results'))
     p.add_argument('--only', choices=('search', 'diagnosis'))
+    p.add_argument('--channel-search', action='store_true',
+                   help='Screen per-channel groups plus 10 low-drift mixes and export verified models')
     args = p.parse_args()
+    if args.channel_search and args.only == 'diagnosis':
+        p.error('--channel-search requires the search phase')
+    if args.channel_search and args.out.exists() and any(args.out.iterdir()):
+        p.error('Use an empty output directory for --channel-search')
     for d in [args.out, args.cache]:
         d.mkdir(exist_ok=True, parents=True)
     tok = Tokenizer.from_file(str(fetch(args.cache, 'tokenizer.json')))
@@ -80,8 +86,16 @@ def main():
         for path, split in [(sample, 'cal'), (valid, 'test')]:
             np.savez(path, **encode(tok, [q for q, _ in dataset(split)[:24]]))
         if args.only != 'diagnosis':
-            result = screen(model, sample, valid, limit=17)
-            (args.out/'search.json').write_text(json.dumps(result, indent=2, allow_nan=False))
+            if args.channel_search:
+                from bge_audit import verify
+                result = screen(model, sample, valid, limit=17, repeats=25, per_channel=True,
+                                mixes=10, export_dir=root/'channel-winners')
+                result = verify(args.cache, root, result, args.out)
+                name = 'channel.json'
+            else:
+                result = screen(model, sample, valid, limit=17)
+                name = 'search.json'
+            (args.out/name).write_text(json.dumps(result, indent=2, allow_nan=False))
         if args.only != 'search':
             result = diagnose(model, sample, valid, root)
             (args.out/'diagnosis.json').write_text(json.dumps(result, indent=2, allow_nan=False))

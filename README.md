@@ -4,6 +4,8 @@
 
 Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBench runs the same inputs through ONNX Runtime and OpenVINO, measures latency and memory, and shows which outputs changed.
 
+[Per-channel search and retrieval checks](DIAGNOSIS.md#per-channel-weight-scales-and-mixed-precision) · [27 plans and raw measurements](evidence/bge-channel.json)
+
 ## Try it with 100 digit images
 
 Download and extract the [latest release](https://github.com/CedricMak/TurnBench/releases/latest). On macOS or Linux with Python 3.12, open a terminal in the extracted directory and run

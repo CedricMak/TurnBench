@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import platform
+import shutil
 import tempfile
 from time import perf_counter
 
@@ -76,10 +77,48 @@ def eligible(base, candidate):
             and candidate['p95'] <= .95 * base['p95'])
 
 
-def screen(path, sample, validation, limit=8, repeats=15, tolerance=.02, classification=None):
+def error(row):
+    return max((c.get('relative_l2', 0.) for c in row['checks'].values()), default=0.)
+
+
+def frontier(rows):
+    points = {k: (error(v), v['p50'], v['p95']) for k, v in rows.items() if v['ok']}
+    return [key for key, point in points.items()
+            if not any(other != point and all(x <= y for x, y in zip(other, point))
+                       for other in points.values())]
+
+
+def combinations(choices, records, budget):
+    # Rank each group by worst measured drift across the two backends.
+    singles = []
+    for key in choices:
+        if key.startswith('group-'):
+            rows = [record['candidates'][key] for record in records.values()]
+            if all(r['ok'] for r in rows):
+                singles.append((max(map(error, rows)), key))
+    ordered = [key for _, key in sorted(singles)]
+    seen = {frozenset(v) for v in choices.values()}
+    for size in range(2, len(ordered)+1):
+        for i in range(len(ordered)-size+1):
+            if budget <= 0:
+                return
+            keys = ordered[i:i+size]
+            nodes = [n for k in keys for n in choices[k]]
+            if frozenset(nodes) not in seen:
+                seen.add(frozenset(nodes))
+                yield 'mix-' + '-'.join(k[6:] for k in keys), nodes
+                budget -= 1
+
+
+def screen(path, sample, validation, limit=8, repeats=15, tolerance=.02, classification=None,
+           per_channel=False, mixes=0, export_dir=None):
     import hashlib
     if not (1 <= limit <= 32 and 5 <= repeats <= 200 and math.isfinite(tolerance) and tolerance >= 0):
         raise ValueError('Invalid limit (1–32), repeats (5–200) or tolerance')
+    if not 0 <= mixes <= 32:
+        raise ValueError('Use 0–32 additional mixes')
+    if export_dir is not None and export_dir.exists():
+        raise FileExistsError('Choose a new export directory')
     spec = inspect(path)
     if not spec['outputs']:
         raise ValueError('At least one output is required')
@@ -107,10 +146,11 @@ def screen(path, sample, validation, limit=8, repeats=15, tolerance=.02, classif
                 for k, v in feed.items()}
     result = dict(model=spec['sha256'], system=platform.platform(), choices=choices,
                   screening=hashes(train), validation=hashes(valid), repeats=repeats,
-                  tolerance=tolerance, classification=classification, backends={})
+                  tolerance=tolerance, classification=classification, backends={},
+                  per_channel=per_channel, mix_budget=mixes)
     def build(key, dest):
         quantize_dynamic(str(source), str(dest), op_types_to_quantize=['MatMul'],
-                         nodes_to_quantize=choices[key], weight_type=QuantType.QInt8,
+                         nodes_to_quantize=choices[key], per_channel=per_channel, weight_type=QuantType.QInt8,
                          extra_options={'MatMulConstBOnly': True})
         info = inspect(dest)
         if (info['operators'].get('MatMulInteger') != len(choices[key])
@@ -132,13 +172,20 @@ def screen(path, sample, validation, limit=8, repeats=15, tolerance=.02, classif
                 if scores.ndim != 2 or scores.shape[1] < 2 or scores.dtype.kind != 'f':
                     raise ValueError('Expected a 2D floating classification output with at least two classes')
             result['backends'][backend] = dict(original=base, candidates={}, selected='original')
-        for key in choices:
+        def evaluate(key):
             build(key, candidate)
             for backend, record in result['backends'].items():
                 row, _ = measure(candidate, backend, train, spec['outputs'], repeats,
                                  refs[backend], tolerance, classification)
                 record['candidates'][key] = row
+        for key in choices:
+            evaluate(key)
+        for key, nodes in list(combinations(choices, result['backends'], mixes)):
+            choices[key] = nodes
+            evaluate(key)
+        exported = False
         for backend, record in result['backends'].items():
+            record['pareto'] = frontier({'original': record['original'], **record['candidates']})
             accepted = [k for k, v in record['candidates'].items() if eligible(record['original'], v)]
             if not accepted:
                 record['reason'] = 'no_screening_pass'
@@ -160,6 +207,14 @@ def screen(path, sample, validation, limit=8, repeats=15, tolerance=.02, classif
             if all(t['passed'] for t in trials):
                 record['selected'] = best
                 record['reason'] = 'both_validation_rounds_passed'
+                if export_dir is not None:
+                    if not exported:
+                        export_dir.mkdir(parents=True)
+                        exported = True
+                    name = backend + '.onnx'
+                    with candidate.open('rb') as src, (export_dir/name).open('xb') as dst:
+                        shutil.copyfileobj(src, dst)
+                    record['exported'] = name
             else:
                 record['reason'] = 'validation_failed'
     return result
@@ -173,6 +228,9 @@ if __name__ == '__main__':
     p.add_argument('--repeats', type=int, default=15)
     p.add_argument('--tolerance', type=float, default=.02)
     p.add_argument('--classification')
+    p.add_argument('--per-channel', action='store_true')
+    p.add_argument('--mixes', type=int, default=0)
+    p.add_argument('--export-dir', type=Path)
     a = p.parse_args()
     print(json.dumps(screen(a.model, a.sample, a.validation, a.limit, a.repeats,
-                            a.tolerance, a.classification), allow_nan=False, indent=2))
+                            a.tolerance, a.classification, a.per_channel, a.mixes, a.export_dir), allow_nan=False, indent=2))
