@@ -1,0 +1,36 @@
+"""CPU execution adapters for captured ONNX tensor workloads."""
+import numpy as np
+
+
+class Engine:
+    def __init__(self, root, runtime):
+        self.root = root
+        self.sessions = {}
+        if runtime == 'ort':
+            import onnxruntime as ort
+            self.version = ort.__version__
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = 2
+            opts.inter_op_num_threads = 1
+            self.compile = lambda path: ort.InferenceSession(
+                path, opts, providers=['CPUExecutionProvider'])
+            self.run = lambda s, j, x: s.run(j['outputs'], x)[0]
+        elif runtime == 'ov':
+            import openvino as ov
+            self.version = ov.__version__
+            core = ov.Core()
+            settings = {'INFERENCE_NUM_THREADS': 2, 'NUM_STREAMS': 1,
+                        'INFERENCE_PRECISION_HINT': 'f32'}
+            self.compile = lambda path: core.compile_model(path, 'CPU', settings)
+            self.run = lambda s, j, x: s(x)[j['outputs'][0]]
+        else:
+            raise ValueError(runtime)
+
+    def load(self, name, capacity):
+        if len(self.sessions) >= capacity:
+            self.sessions.clear()
+        self.sessions[name] = self.compile(str(self.root/(name+'.onnx')))
+
+    def infer(self, job):
+        xs = {k: np.asarray(v, dtype=np.int64) for k,v in job['feed'].items()}
+        return self.run(self.sessions[job['model']], job, xs)

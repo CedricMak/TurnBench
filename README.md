@@ -1,5 +1,38 @@
 # TurnBench
 
+**[打开推理配置选择器](comparison.html)** · [原始记录](comparison.json)
+
+针对两种 CPU 推理后端和两种检索模型格式，先用实测峰值和决策差异筛选，再按预热后的延迟排序。下载后在浏览器中打开 HTML 即可试用。
+
+### 为什么需要决策检查
+
+同一个问题“怎么把整本东西拷出来”，首轮各配置都找到了第 5 篇文档。ONNX Runtime 和 OpenVINO 的 FP32 分数均约 0.6082，换成动态量化的 INT8 文件后分别为 0.5965 和 0.5906。TraceFAQ 的 0.60 阈值会导致检索阶段拒绝这条文档。只比较 Top-1 会漏掉这个变化。未做人工相关性标注，无法判断哪个决策正确。
+
+Mac M1 Pro，CPU，两个模型常驻。每配置 8 个独立进程，轮换执行顺序。下表为各轮指标中位数。
+
+| 后端及检索权重 | 加载 ms | 预热后 P95 ms | 进程峰值 MiB |
+| --- | ---: | ---: | ---: |
+| ONNX Runtime FP32 | 220.3 | 8.18 | 366.48 |
+| ONNX Runtime INT8 | 153.4 | 5.46 | 309.24 |
+| OpenVINO FP32 | 551.2 | 10.06 | 515.57 |
+| OpenVINO INT8 | 635.4 | 13.83 | 531.47 |
+
+两个引擎均请求 2 个推理线程，OpenVINO 设置单流和 f32 精度提示。INT8 指 ONNX 文件格式，未检查实际指令精度。意图模型不变。每轮先执行空索引的 32 次调用，再执行热索引的 31 次调用。加载含引擎导入和初始化，预热后每题包含张量准备、模型、归一化与决策计算。这里无排队或分词，不能直接与下方调度实验的 P95 比较。
+
+每轮对照第一次 ONNX Runtime FP32 的意图类别、置信度是否达到 0.75、检索首位、检索是否达到 0.60。每变化一个字段记一次。20 个问题中有 11 个进入向量检索，调用路径固定。前四轮按最高 RSS 和最多差异筛选，后四轮复测相同问题。429 MiB、零容忍时，选中的配置在后四轮有一轮超预算。工具不强制系统内存上限，也没有用不同语料验证泛化。
+
+准备下文的三份模型（含 fp32.onnx），使用 Python 3.12 在 macOS 或 Linux 运行。无需安装完整 TraceFAQ 应用即可回放 capture.json。
+
+```sh
+python -m pip install -r requirements-ov.txt
+python compare.py --rounds 8 --out local.json
+python planner.py --input local.json --budget 330 --tolerance 1
+python dashboard.py local.json
+```
+
+最后一步会重建 comparison.html。实测 OpenVINO 2026.5.1、ONNX Runtime 1.32.0，仅在 Apple 芯片测试过。
+
+
 **[先看 TraceFAQ 回放与内存实验](agent.html)** · [合成负载基线](report.html) · 下载后用浏览器打开 HTML。
 
 单机多模型调度实验。面向在同一台电脑运行后台向量索引和前台助手的开发者。目标是定位用户等待时间花在了哪里，并验证为了少加载一次模型，是否值得让紧急请求继续等待。
