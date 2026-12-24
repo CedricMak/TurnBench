@@ -36,6 +36,12 @@ For classification, set `--classification` to the name of a two-dimensional scor
 
 The candidate converts eligible constant-weight MatMul and Gemm operations. Convolutions remain unchanged. Check the per-runtime decision, numerical drift and class changes before comparing P50 and P95. A single batch cannot establish accuracy on your deployment workload.
 
+## Diagnose a slowdown
+
+[Operator profiles and selective quantization](DIAGNOSIS.md) · [BGE search data](evidence/bge-search.json)
+
+On an Apple M1 Pro, moving from dynamic to fixed activation scales cut OpenVINO median batch latency roughly in half in two trials. Both variants still missed the output tolerance. The original model remained the recommended choice. These experimental commands are available on the main branch after v0.1.0.
+
 ## Explore the evidence
 
 - [Reproduce the benchmarks](QUICKSTART.md) for MNIST, MobileNetV2 and BGE. Open `public.html` locally to browse saved measurements without downloading the models.

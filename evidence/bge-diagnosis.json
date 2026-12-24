@@ -1,0 +1,2149 @@
+{
+  "calibration": {
+    "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.04616339132189751,
+      64
+    ],
+    "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.02581828087568283,
+      118
+    ],
+    "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.17370787262916565,
+      59
+    ],
+    "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.02760174684226513,
+      6
+    ],
+    "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.060140956193208694,
+      87
+    ],
+    "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.02130395919084549,
+      135
+    ],
+    "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.20421956479549408,
+      130
+    ],
+    "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.054875697940588,
+      3
+    ],
+    "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.09237362444400787,
+      159
+    ],
+    "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.01827709749341011,
+      134
+    ],
+    "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.16514736413955688,
+      186
+    ],
+    "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.030442222952842712,
+      6
+    ],
+    "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.17089588940143585,
+      107
+    ],
+    "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.0168378334492445,
+      134
+    ],
+    "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.10047103464603424,
+      25
+    ],
+    "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.01819087751209736,
+      9
+    ]
+  },
+  "profiles": {
+    "original": "69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a",
+    "candidate": "c1d8c298c0f6d066977baed5350cf74fcbca5cfa22cec6b76d9c023d0dc479f5",
+    "repeats": 10,
+    "fixture": {
+      "input_ids": "d1d43f3bf2fa869a33b1b283b33d31291e7ed94565f24382eedee73f4febacf3",
+      "attention_mask": "7cdb93b8a66b756b30f852f3606d21a0a55196b8922d11990710d93c0c80508b",
+      "token_type_ids": "0ee0c7ac0933cd2c9de481994bf578c44ac305c8b99c0baf4b95701bb50c9476"
+    },
+    "ort": {
+      "original": {
+        "version": "1.32.0",
+        "groups": [
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 59357.9
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "us": 4955.7
+          },
+          {
+            "op": "BiasGelu",
+            "kernel": "CPUExecutionProvider",
+            "us": 2652.7
+          },
+          {
+            "op": "Transpose",
+            "kernel": "CPUExecutionProvider",
+            "us": 1417.1999999999996
+          },
+          {
+            "op": "Add",
+            "kernel": "CPUExecutionProvider",
+            "us": 1083.9999999999998
+          },
+          {
+            "op": "FusedMatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 478.7999999999999
+          },
+          {
+            "op": "Softmax",
+            "kernel": "CPUExecutionProvider",
+            "us": 149.7
+          },
+          {
+            "op": "Reshape",
+            "kernel": "CPUExecutionProvider",
+            "us": 92.30000000000004
+          },
+          {
+            "op": "Gather",
+            "kernel": "CPUExecutionProvider",
+            "us": 74.70000000000003
+          },
+          {
+            "op": "Unsqueeze",
+            "kernel": "CPUExecutionProvider",
+            "us": 13.9
+          },
+          {
+            "op": "Slice",
+            "kernel": "CPUExecutionProvider",
+            "us": 10.1
+          },
+          {
+            "op": "Shape",
+            "kernel": "CPUExecutionProvider",
+            "us": 9.799999999999999
+          },
+          {
+            "op": "Cast",
+            "kernel": "CPUExecutionProvider",
+            "us": 9.3
+          },
+          {
+            "op": "Sub",
+            "kernel": "CPUExecutionProvider",
+            "us": 6.3
+          },
+          {
+            "op": "Mul",
+            "kernel": "CPUExecutionProvider",
+            "us": 5.9
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/dense/MatMul",
+            "us": 4966.2
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/dense/MatMul",
+            "us": 4957.2
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul",
+            "us": 4940.6
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul",
+            "us": 4914.5
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/intermediate/dense/MatMul",
+            "us": 4904.599999999999
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/output/dense/MatMul",
+            "us": 4895.6
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/output/dense/MatMul",
+            "us": 4893.799999999999
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul",
+            "us": 4883.7
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/attention/self/value/MatMul",
+            "us": 1270.2
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/attention/self/key/MatMul",
+            "us": 1264.1999999999998
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/attention/self/key/MatMul",
+            "us": 1256.9
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/attention/output/dense/MatMul",
+            "us": 1248.8000000000002
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/attention/self/query/MatMul",
+            "us": 1236.9999999999998
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/attention/self/value/MatMul",
+            "us": 1233.8
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/attention/self/query/MatMul",
+            "us": 1233.5
+          }
+        ]
+      },
+      "candidate": {
+        "version": "1.32.0",
+        "groups": [
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 13438.600000000002
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "us": 4925.5999999999985
+          },
+          {
+            "op": "MatMulIntegerToFloat",
+            "kernel": "CPUExecutionProvider",
+            "us": 4456.700000000001
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "us": 2278.7
+          },
+          {
+            "op": "Transpose",
+            "kernel": "CPUExecutionProvider",
+            "us": 1499.6000000000001
+          },
+          {
+            "op": "Add",
+            "kernel": "CPUExecutionProvider",
+            "us": 464.7000000000003
+          },
+          {
+            "op": "FusedMatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 451.7
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 308.8000000000001
+          },
+          {
+            "op": "DynamicQuantizeLinear",
+            "kernel": "CPUExecutionProvider",
+            "us": 177.2
+          },
+          {
+            "op": "Softmax",
+            "kernel": "CPUExecutionProvider",
+            "us": 141.10000000000002
+          },
+          {
+            "op": "Reshape",
+            "kernel": "CPUExecutionProvider",
+            "us": 91.39999999999999
+          },
+          {
+            "op": "Gather",
+            "kernel": "CPUExecutionProvider",
+            "us": 75.30000000000001
+          },
+          {
+            "op": "Unsqueeze",
+            "kernel": "CPUExecutionProvider",
+            "us": 14.200000000000003
+          },
+          {
+            "op": "Slice",
+            "kernel": "CPUExecutionProvider",
+            "us": 10.399999999999999
+          },
+          {
+            "op": "Cast",
+            "kernel": "CPUExecutionProvider",
+            "us": 9.100000000000001
+          },
+          {
+            "op": "Shape",
+            "kernel": "CPUExecutionProvider",
+            "us": 8.6
+          },
+          {
+            "op": "Sub",
+            "kernel": "CPUExecutionProvider",
+            "us": 7.1
+          },
+          {
+            "op": "Mul",
+            "kernel": "CPUExecutionProvider",
+            "us": 5.799999999999999
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/dense/MatMul_quant",
+            "us": 1522.5
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul_quant",
+            "us": 1510.2
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/output/dense/MatMul_quant",
+            "us": 1499.7
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/dense/MatMul_quant",
+            "us": 1493.6999999999998
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/output/dense/MatMul_quant",
+            "us": 1492.4999999999998
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul_quant",
+            "us": 1456.8
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul_quant",
+            "us": 1435.1000000000001
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/intermediate/dense/MatMul_quant",
+            "us": 1388.6000000000001
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu_token_1",
+            "us": 580.9
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu_token_2",
+            "us": 575.0
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu_token_0",
+            "us": 564.3
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/embeddings/LayerNorm/Mul/LayerNormFusion/",
+            "us": 560.6999999999999
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 559.5
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu",
+            "us": 558.4999999999999
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 557.4
+          }
+        ]
+      },
+      "delta_us": [
+        {
+          "op": "DynamicQuantizeMatMul",
+          "kernel": "CPUExecutionProvider",
+          "change": 13438.600000000002
+        },
+        {
+          "op": "MatMulIntegerToFloat",
+          "kernel": "CPUExecutionProvider",
+          "change": 4456.700000000001
+        },
+        {
+          "op": "Gelu",
+          "kernel": "CPUExecutionProvider",
+          "change": 2278.7
+        },
+        {
+          "op": "DynamicQuantizeLinear",
+          "kernel": "CPUExecutionProvider",
+          "change": 177.2
+        },
+        {
+          "op": "Transpose",
+          "kernel": "CPUExecutionProvider",
+          "change": 82.40000000000055
+        },
+        {
+          "op": "Sub",
+          "kernel": "CPUExecutionProvider",
+          "change": 0.7999999999999998
+        },
+        {
+          "op": "Gather",
+          "kernel": "CPUExecutionProvider",
+          "change": 0.5999999999999801
+        },
+        {
+          "op": "Unsqueeze",
+          "kernel": "CPUExecutionProvider",
+          "change": 0.3000000000000025
+        },
+        {
+          "op": "Slice",
+          "kernel": "CPUExecutionProvider",
+          "change": 0.29999999999999893
+        },
+        {
+          "op": "Mul",
+          "kernel": "CPUExecutionProvider",
+          "change": -0.10000000000000142
+        },
+        {
+          "op": "Cast",
+          "kernel": "CPUExecutionProvider",
+          "change": -0.1999999999999993
+        },
+        {
+          "op": "Reshape",
+          "kernel": "CPUExecutionProvider",
+          "change": -0.9000000000000483
+        },
+        {
+          "op": "Shape",
+          "kernel": "CPUExecutionProvider",
+          "change": -1.1999999999999993
+        },
+        {
+          "op": "Softmax",
+          "kernel": "CPUExecutionProvider",
+          "change": -8.599999999999966
+        },
+        {
+          "op": "FusedMatMul",
+          "kernel": "CPUExecutionProvider",
+          "change": -27.09999999999991
+        },
+        {
+          "op": "LayerNormalization",
+          "kernel": "CPUExecutionProvider",
+          "change": -30.100000000001273
+        },
+        {
+          "op": "Add",
+          "kernel": "CPUExecutionProvider",
+          "change": -619.2999999999995
+        },
+        {
+          "op": "BiasGelu",
+          "kernel": "CPUExecutionProvider",
+          "change": -2652.7
+        },
+        {
+          "op": "MatMul",
+          "kernel": "CPUExecutionProvider",
+          "change": -59049.1
+        }
+      ]
+    },
+    "ov": {
+      "original": {
+        "version": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+        "groups": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "us": 63600.0
+          },
+          {
+            "op": "Gelu",
+            "kernel": "jit_f32",
+            "us": 3274.0
+          },
+          {
+            "op": "Subgraph",
+            "kernel": "jit_f32",
+            "us": 2118.0
+          },
+          {
+            "op": "MVN",
+            "kernel": "acl_f32",
+            "us": 573.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_f32",
+            "us": 411.0
+          },
+          {
+            "op": "Transpose",
+            "kernel": "unknown_f32",
+            "us": 340.0
+          },
+          {
+            "op": "MulAdd",
+            "kernel": "jit_f32",
+            "us": 284.0
+          },
+          {
+            "op": "Multiply",
+            "kernel": "jit_f32",
+            "us": 130.0
+          },
+          {
+            "op": "Gather",
+            "kernel": "ref_any_f32",
+            "us": 74.0
+          },
+          {
+            "op": "Convert",
+            "kernel": "ref_i64",
+            "us": 29.0
+          },
+          {
+            "op": "Reshape",
+            "kernel": "unknown_f32",
+            "us": 3.0
+          },
+          {
+            "op": "Slice",
+            "kernel": "ref_i32",
+            "us": 2.0
+          },
+          {
+            "op": "PowerStatic",
+            "kernel": "jit_i32",
+            "us": 2.0
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/output/dense/Add",
+            "us": 5667.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/output/dense/Add",
+            "us": 5360.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/intermediate/dense/Add",
+            "us": 5243.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/output/dense/Add",
+            "us": 5201.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/intermediate/dense/Add",
+            "us": 5170.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/intermediate/dense/Add",
+            "us": 5156.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/output/dense/Add",
+            "us": 5094.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/intermediate/dense/Add",
+            "us": 4964.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/attention/self/query/Add",
+            "us": 1554.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/attention/self/key/Add",
+            "us": 1474.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/attention/output/dense/Add",
+            "us": 1425.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/attention/self/key/Add",
+            "us": 1412.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/attention/self/query/Add",
+            "us": 1406.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/attention/self/query/Add",
+            "us": 1402.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/attention/output/dense/Add",
+            "us": 1397.0
+          }
+        ]
+      },
+      "candidate": {
+        "version": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+        "groups": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "us": 61361.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "us": 35838.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "us": 35792.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_I8",
+            "us": 4299.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_f32",
+            "us": 3668.0
+          },
+          {
+            "op": "Subgraph",
+            "kernel": "jit_f32",
+            "us": 2273.0
+          },
+          {
+            "op": "PowerStatic",
+            "kernel": "jit_f32",
+            "us": 1878.0
+          },
+          {
+            "op": "Reorder",
+            "kernel": "jit_uni_f32",
+            "us": 1115.0
+          },
+          {
+            "op": "Multiply",
+            "kernel": "jit_i32",
+            "us": 846.0
+          },
+          {
+            "op": "Reorder",
+            "kernel": "jit_uni_i32",
+            "us": 704.0
+          },
+          {
+            "op": "MVN",
+            "kernel": "acl_f32",
+            "us": 506.0
+          },
+          {
+            "op": "Transpose",
+            "kernel": "unknown_f32",
+            "us": 333.0
+          },
+          {
+            "op": "MulAdd",
+            "kernel": "jit_f32",
+            "us": 243.0
+          },
+          {
+            "op": "Gather",
+            "kernel": "ref_any_f32",
+            "us": 76.0
+          },
+          {
+            "op": "Multiply",
+            "kernel": "jit_I8",
+            "us": 32.0
+          },
+          {
+            "op": "Convert",
+            "kernel": "ref_i64",
+            "us": 28.0
+          },
+          {
+            "op": "Slice",
+            "kernel": "ref_i32",
+            "us": 3.0
+          },
+          {
+            "op": "PowerStatic",
+            "kernel": "jit_i32",
+            "us": 3.0
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_20434",
+            "us": 5337.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_20432",
+            "us": 5283.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul_quant",
+            "us": 5229.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_20464",
+            "us": 5082.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_20480",
+            "us": 5068.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul_quant",
+            "us": 5061.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_20482",
+            "us": 5052.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/output/dense/MatMul_quant",
+            "us": 5052.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_20450",
+            "us": 5046.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/output/dense/MatMul_quant",
+            "us": 5036.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_20448",
+            "us": 5034.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_20466",
+            "us": 5032.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/output/dense/MatMul_quant",
+            "us": 5002.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul_quant",
+            "us": 4955.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/output/dense/MatMul_quant",
+            "us": 4913.0
+          }
+        ]
+      },
+      "delta_us": [
+        {
+          "op": "ReduceMin",
+          "kernel": "ref_f32",
+          "change": 35838.0
+        },
+        {
+          "op": "ReduceMax",
+          "kernel": "ref_f32",
+          "change": 35792.0
+        },
+        {
+          "op": "Add",
+          "kernel": "jit_I8",
+          "change": 4299.0
+        },
+        {
+          "op": "Add",
+          "kernel": "jit_f32",
+          "change": 3257.0
+        },
+        {
+          "op": "PowerStatic",
+          "kernel": "jit_f32",
+          "change": 1878.0
+        },
+        {
+          "op": "Reorder",
+          "kernel": "jit_uni_f32",
+          "change": 1115.0
+        },
+        {
+          "op": "Multiply",
+          "kernel": "jit_i32",
+          "change": 846.0
+        },
+        {
+          "op": "Reorder",
+          "kernel": "jit_uni_i32",
+          "change": 704.0
+        },
+        {
+          "op": "Subgraph",
+          "kernel": "jit_f32",
+          "change": 155.0
+        },
+        {
+          "op": "Multiply",
+          "kernel": "jit_I8",
+          "change": 32.0
+        },
+        {
+          "op": "Gather",
+          "kernel": "ref_any_f32",
+          "change": 2.0
+        },
+        {
+          "op": "Slice",
+          "kernel": "ref_i32",
+          "change": 1.0
+        },
+        {
+          "op": "PowerStatic",
+          "kernel": "jit_i32",
+          "change": 1.0
+        },
+        {
+          "op": "Convert",
+          "kernel": "ref_i64",
+          "change": -1.0
+        },
+        {
+          "op": "Reshape",
+          "kernel": "unknown_f32",
+          "change": -3.0
+        },
+        {
+          "op": "Transpose",
+          "kernel": "unknown_f32",
+          "change": -7.0
+        },
+        {
+          "op": "MulAdd",
+          "kernel": "jit_f32",
+          "change": -41.0
+        },
+        {
+          "op": "MVN",
+          "kernel": "acl_f32",
+          "change": -67.0
+        },
+        {
+          "op": "Multiply",
+          "kernel": "jit_f32",
+          "change": -130.0
+        },
+        {
+          "op": "FullyConnected",
+          "kernel": "acl_f32",
+          "change": -2239.0
+        },
+        {
+          "op": "Gelu",
+          "kernel": "jit_f32",
+          "change": -3274.0
+        }
+      ]
+    }
+  },
+  "validation_profiles": {
+    "original": "c1d8c298c0f6d066977baed5350cf74fcbca5cfa22cec6b76d9c023d0dc479f5",
+    "candidate": "b52410a681e968f696757ced2e3522fdbab232b66af2fb52e5e8ffd512bdec10",
+    "repeats": 10,
+    "fixture": {
+      "input_ids": "88d1ba940712996edbfb0114d5bf84efa9244e52c1a3edffb74df36fcfba0950",
+      "attention_mask": "8945d4ca6f4290ae3d68646aaf21a5a9d252915a2659c13a6450b021ad43d6e3",
+      "token_type_ids": "a8eac8b0d3b1fde368813438dd5ba415a796fd6dd0a2a42fb6a5a2dfb2429576"
+    },
+    "ort": {
+      "original": {
+        "version": "1.32.0",
+        "groups": [
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 15107.800000000005
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "us": 5465.7
+          },
+          {
+            "op": "MatMulIntegerToFloat",
+            "kernel": "CPUExecutionProvider",
+            "us": 4978.400000000004
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "us": 2729.7
+          },
+          {
+            "op": "Transpose",
+            "kernel": "CPUExecutionProvider",
+            "us": 1559.6000000000004
+          },
+          {
+            "op": "Add",
+            "kernel": "CPUExecutionProvider",
+            "us": 526.4999999999999
+          },
+          {
+            "op": "FusedMatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 500.70000000000005
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 388.30000000000007
+          },
+          {
+            "op": "Softmax",
+            "kernel": "CPUExecutionProvider",
+            "us": 194.19999999999993
+          },
+          {
+            "op": "DynamicQuantizeLinear",
+            "kernel": "CPUExecutionProvider",
+            "us": 178.2
+          },
+          {
+            "op": "Reshape",
+            "kernel": "CPUExecutionProvider",
+            "us": 92.1
+          },
+          {
+            "op": "Gather",
+            "kernel": "CPUExecutionProvider",
+            "us": 86.89999999999999
+          },
+          {
+            "op": "Unsqueeze",
+            "kernel": "CPUExecutionProvider",
+            "us": 13.300000000000004
+          },
+          {
+            "op": "Shape",
+            "kernel": "CPUExecutionProvider",
+            "us": 12.9
+          },
+          {
+            "op": "Slice",
+            "kernel": "CPUExecutionProvider",
+            "us": 10.7
+          },
+          {
+            "op": "Cast",
+            "kernel": "CPUExecutionProvider",
+            "us": 9.100000000000001
+          },
+          {
+            "op": "Sub",
+            "kernel": "CPUExecutionProvider",
+            "us": 6.3
+          },
+          {
+            "op": "Mul",
+            "kernel": "CPUExecutionProvider",
+            "us": 5.1
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/dense/MatMul_quant",
+            "us": 1769.3
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/dense/MatMul_quant",
+            "us": 1761.3000000000002
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/output/dense/MatMul_quant",
+            "us": 1695.3
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul_quant",
+            "us": 1670.1
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/output/dense/MatMul_quant",
+            "us": 1665.9
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul_quant",
+            "us": 1599.3
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/intermediate/dense/MatMul_quant",
+            "us": 1594.3
+          },
+          {
+            "op": "DynamicQuantizeMatMul",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul_quant",
+            "us": 1546.6999999999998
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu_token_1",
+            "us": 761.8
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu_token_2",
+            "us": 682.3000000000001
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu",
+            "us": 661.8
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 656.0999999999999
+          },
+          {
+            "op": "Gelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "Gelu_token_0",
+            "us": 623.8000000000001
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/attention/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 616.2
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 609.9000000000001
+          }
+        ]
+      },
+      "candidate": {
+        "version": "1.32.0",
+        "groups": [
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "us": 19061.699999999986
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "us": 5613.200000000002
+          },
+          {
+            "op": "BiasGelu",
+            "kernel": "CPUExecutionProvider",
+            "us": 2997.4000000000005
+          },
+          {
+            "op": "Transpose",
+            "kernel": "CPUExecutionProvider",
+            "us": 1288.2999999999997
+          },
+          {
+            "op": "Cast",
+            "kernel": "CPUExecutionProvider",
+            "us": 1223.499999999999
+          },
+          {
+            "op": "Add",
+            "kernel": "CPUExecutionProvider",
+            "us": 1165.9
+          },
+          {
+            "op": "Mul",
+            "kernel": "CPUExecutionProvider",
+            "us": 853.7000000000004
+          },
+          {
+            "op": "QuantizeLinear",
+            "kernel": "CPUExecutionProvider",
+            "us": 815.6999999999998
+          },
+          {
+            "op": "FusedMatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 506.7
+          },
+          {
+            "op": "MatMul",
+            "kernel": "CPUExecutionProvider",
+            "us": 356.30000000000007
+          },
+          {
+            "op": "Softmax",
+            "kernel": "CPUExecutionProvider",
+            "us": 156.20000000000002
+          },
+          {
+            "op": "Reshape",
+            "kernel": "CPUExecutionProvider",
+            "us": 89.90000000000003
+          },
+          {
+            "op": "Gather",
+            "kernel": "CPUExecutionProvider",
+            "us": 89.19999999999999
+          },
+          {
+            "op": "Unsqueeze",
+            "kernel": "CPUExecutionProvider",
+            "us": 23.199999999999996
+          },
+          {
+            "op": "Slice",
+            "kernel": "CPUExecutionProvider",
+            "us": 10.799999999999999
+          },
+          {
+            "op": "Shape",
+            "kernel": "CPUExecutionProvider",
+            "us": 9.1
+          },
+          {
+            "op": "Sub",
+            "kernel": "CPUExecutionProvider",
+            "us": 6.800000000000001
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/output/dense/MatMul_quant",
+            "us": 1639.8
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/output/dense/MatMul_quant",
+            "us": 1600.3
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/dense/MatMul_quant",
+            "us": 1592.6000000000001
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul_quant",
+            "us": 1574.1999999999998
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/dense/MatMul_quant",
+            "us": 1558.5
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul_quant",
+            "us": 1557.7
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/intermediate/dense/MatMul_quant",
+            "us": 1544.3
+          },
+          {
+            "op": "MatMulInteger",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul_quant",
+            "us": 1522.8
+          },
+          {
+            "op": "BiasGelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "BiasGelu",
+            "us": 769.3
+          },
+          {
+            "op": "BiasGelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "BiasGelu_token_5",
+            "us": 749.5999999999999
+          },
+          {
+            "op": "BiasGelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "BiasGelu_token_3",
+            "us": 743.6999999999999
+          },
+          {
+            "op": "BiasGelu",
+            "kernel": "CPUExecutionProvider",
+            "name": "BiasGelu_token_4",
+            "us": 734.8
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.1/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 671.6
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/embeddings/LayerNorm/Mul/LayerNormFusion/",
+            "us": 648.4
+          },
+          {
+            "op": "LayerNormalization",
+            "kernel": "CPUExecutionProvider",
+            "name": "/encoder/layer.2/output/LayerNorm/Mul/LayerNormFusion/",
+            "us": 620.5
+          }
+        ]
+      },
+      "delta_us": [
+        {
+          "op": "MatMulInteger",
+          "kernel": "CPUExecutionProvider",
+          "change": 19061.699999999986
+        },
+        {
+          "op": "BiasGelu",
+          "kernel": "CPUExecutionProvider",
+          "change": 2997.4000000000005
+        },
+        {
+          "op": "Cast",
+          "kernel": "CPUExecutionProvider",
+          "change": 1214.3999999999992
+        },
+        {
+          "op": "Mul",
+          "kernel": "CPUExecutionProvider",
+          "change": 848.6000000000004
+        },
+        {
+          "op": "QuantizeLinear",
+          "kernel": "CPUExecutionProvider",
+          "change": 815.6999999999998
+        },
+        {
+          "op": "Add",
+          "kernel": "CPUExecutionProvider",
+          "change": 639.4000000000002
+        },
+        {
+          "op": "LayerNormalization",
+          "kernel": "CPUExecutionProvider",
+          "change": 147.50000000000182
+        },
+        {
+          "op": "Unsqueeze",
+          "kernel": "CPUExecutionProvider",
+          "change": 9.899999999999991
+        },
+        {
+          "op": "FusedMatMul",
+          "kernel": "CPUExecutionProvider",
+          "change": 5.999999999999943
+        },
+        {
+          "op": "Gather",
+          "kernel": "CPUExecutionProvider",
+          "change": 2.299999999999997
+        },
+        {
+          "op": "Sub",
+          "kernel": "CPUExecutionProvider",
+          "change": 0.5000000000000009
+        },
+        {
+          "op": "Slice",
+          "kernel": "CPUExecutionProvider",
+          "change": 0.09999999999999964
+        },
+        {
+          "op": "Reshape",
+          "kernel": "CPUExecutionProvider",
+          "change": -2.19999999999996
+        },
+        {
+          "op": "Shape",
+          "kernel": "CPUExecutionProvider",
+          "change": -3.8000000000000007
+        },
+        {
+          "op": "MatMul",
+          "kernel": "CPUExecutionProvider",
+          "change": -32.0
+        },
+        {
+          "op": "Softmax",
+          "kernel": "CPUExecutionProvider",
+          "change": -37.999999999999915
+        },
+        {
+          "op": "DynamicQuantizeLinear",
+          "kernel": "CPUExecutionProvider",
+          "change": -178.2
+        },
+        {
+          "op": "Transpose",
+          "kernel": "CPUExecutionProvider",
+          "change": -271.30000000000064
+        },
+        {
+          "op": "Gelu",
+          "kernel": "CPUExecutionProvider",
+          "change": -2729.7
+        },
+        {
+          "op": "MatMulIntegerToFloat",
+          "kernel": "CPUExecutionProvider",
+          "change": -4978.400000000004
+        },
+        {
+          "op": "DynamicQuantizeMatMul",
+          "kernel": "CPUExecutionProvider",
+          "change": -15107.800000000005
+        }
+      ]
+    },
+    "ov": {
+      "original": {
+        "version": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+        "groups": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "us": 117758.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "us": 46353.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "us": 44612.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_f32",
+            "us": 6215.0
+          },
+          {
+            "op": "Subgraph",
+            "kernel": "jit_f32",
+            "us": 6104.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_I8",
+            "us": 5874.0
+          },
+          {
+            "op": "Reorder",
+            "kernel": "jit_uni_f32",
+            "us": 4279.0
+          },
+          {
+            "op": "PowerStatic",
+            "kernel": "jit_f32",
+            "us": 2663.0
+          },
+          {
+            "op": "Multiply",
+            "kernel": "jit_i32",
+            "us": 2134.0
+          },
+          {
+            "op": "Reorder",
+            "kernel": "jit_uni_i32",
+            "us": 1987.0
+          },
+          {
+            "op": "Multiply",
+            "kernel": "jit_I8",
+            "us": 722.0
+          },
+          {
+            "op": "MVN",
+            "kernel": "acl_f32",
+            "us": 704.0
+          },
+          {
+            "op": "MulAdd",
+            "kernel": "jit_f32",
+            "us": 542.0
+          },
+          {
+            "op": "Transpose",
+            "kernel": "unknown_f32",
+            "us": 522.0
+          },
+          {
+            "op": "Gather",
+            "kernel": "ref_any_f32",
+            "us": 303.0
+          },
+          {
+            "op": "Convert",
+            "kernel": "ref_i64",
+            "us": 36.0
+          },
+          {
+            "op": "Reshape",
+            "kernel": "unknown_f32",
+            "us": 13.0
+          },
+          {
+            "op": "Slice",
+            "kernel": "ref_i32",
+            "us": 5.0
+          },
+          {
+            "op": "PowerStatic",
+            "kernel": "jit_i32",
+            "us": 4.0
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul_quant",
+            "us": 23663.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/output/dense/MatMul_quant",
+            "us": 11907.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/output/dense/MatMul_quant",
+            "us": 8625.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/intermediate/dense/MatMul_quant",
+            "us": 8566.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_41926",
+            "us": 7656.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_41942",
+            "us": 7309.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_41944",
+            "us": 7098.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/output/dense/MatMul_quant",
+            "us": 7019.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_41928",
+            "us": 6910.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul_quant",
+            "us": 6589.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/output/dense/MatMul_quant",
+            "us": 6101.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_41910",
+            "us": 6068.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul_quant",
+            "us": 6000.0
+          },
+          {
+            "op": "ReduceMax",
+            "kernel": "ref_f32",
+            "name": "ReduceMax_41958",
+            "us": 5917.0
+          },
+          {
+            "op": "ReduceMin",
+            "kernel": "ref_f32",
+            "name": "ReduceMin_41960",
+            "us": 5864.0
+          }
+        ]
+      },
+      "candidate": {
+        "version": "2026.5.1-23908-ab249a03430-releases/2026/5.1",
+        "groups": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "us": 65726.0
+          },
+          {
+            "op": "Subtract",
+            "kernel": "jit_i32",
+            "us": 5707.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_I8",
+            "us": 4493.0
+          },
+          {
+            "op": "Subgraph",
+            "kernel": "jit_f32",
+            "us": 2164.0
+          },
+          {
+            "op": "Reorder",
+            "kernel": "jit_uni_f32",
+            "us": 1193.0
+          },
+          {
+            "op": "Maximum",
+            "kernel": "jit_f32",
+            "us": 684.0
+          },
+          {
+            "op": "Reorder",
+            "kernel": "jit_uni_i32",
+            "us": 567.0
+          },
+          {
+            "op": "MVN",
+            "kernel": "acl_f32",
+            "us": 541.0
+          },
+          {
+            "op": "Transpose",
+            "kernel": "unknown_f32",
+            "us": 302.0
+          },
+          {
+            "op": "MulAdd",
+            "kernel": "jit_f32",
+            "us": 268.0
+          },
+          {
+            "op": "Gather",
+            "kernel": "ref_any_f32",
+            "us": 79.0
+          },
+          {
+            "op": "Add",
+            "kernel": "jit_f32",
+            "us": 53.0
+          },
+          {
+            "op": "Convert",
+            "kernel": "ref_i64",
+            "us": 27.0
+          },
+          {
+            "op": "Slice",
+            "kernel": "ref_i32",
+            "us": 2.0
+          }
+        ],
+        "top_nodes": [
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/intermediate/dense/MatMul_quant",
+            "us": 5778.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/output/dense/MatMul_quant",
+            "us": 5532.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/output/dense/MatMul_quant",
+            "us": 5478.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/intermediate/dense/MatMul_quant",
+            "us": 5475.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.2/output/dense/MatMul_quant",
+            "us": 5466.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/output/dense/MatMul_quant",
+            "us": 5420.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/intermediate/dense/MatMul_quant",
+            "us": 5390.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/intermediate/dense/MatMul_quant",
+            "us": 5380.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/attention/self/value/MatMul_quant",
+            "us": 1418.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/attention/self/value/MatMul_quant",
+            "us": 1385.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.1/attention/self/query/MatMul_quant",
+            "us": 1385.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/attention/self/query/MatMul_quant",
+            "us": 1373.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/attention/self/key/MatMul_quant",
+            "us": 1370.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.0/attention/output/dense/MatMul_quant",
+            "us": 1364.0
+          },
+          {
+            "op": "FullyConnected",
+            "kernel": "acl_f32",
+            "name": "/encoder/layer.3/attention/output/dense/MatMul_quant",
+            "us": 1361.0
+          }
+        ]
+      },
+      "delta_us": [
+        {
+          "op": "Subtract",
+          "kernel": "jit_i32",
+          "change": 5707.0
+        },
+        {
+          "op": "Maximum",
+          "kernel": "jit_f32",
+          "change": 684.0
+        },
+        {
+          "op": "Slice",
+          "kernel": "ref_i32",
+          "change": -3.0
+        },
+        {
+          "op": "PowerStatic",
+          "kernel": "jit_i32",
+          "change": -4.0
+        },
+        {
+          "op": "Convert",
+          "kernel": "ref_i64",
+          "change": -9.0
+        },
+        {
+          "op": "Reshape",
+          "kernel": "unknown_f32",
+          "change": -13.0
+        },
+        {
+          "op": "MVN",
+          "kernel": "acl_f32",
+          "change": -163.0
+        },
+        {
+          "op": "Transpose",
+          "kernel": "unknown_f32",
+          "change": -220.0
+        },
+        {
+          "op": "Gather",
+          "kernel": "ref_any_f32",
+          "change": -224.0
+        },
+        {
+          "op": "MulAdd",
+          "kernel": "jit_f32",
+          "change": -274.0
+        },
+        {
+          "op": "Multiply",
+          "kernel": "jit_I8",
+          "change": -722.0
+        },
+        {
+          "op": "Add",
+          "kernel": "jit_I8",
+          "change": -1381.0
+        },
+        {
+          "op": "Reorder",
+          "kernel": "jit_uni_i32",
+          "change": -1420.0
+        },
+        {
+          "op": "Multiply",
+          "kernel": "jit_i32",
+          "change": -2134.0
+        },
+        {
+          "op": "PowerStatic",
+          "kernel": "jit_f32",
+          "change": -2663.0
+        },
+        {
+          "op": "Reorder",
+          "kernel": "jit_uni_f32",
+          "change": -3086.0
+        },
+        {
+          "op": "Subgraph",
+          "kernel": "jit_f32",
+          "change": -3940.0
+        },
+        {
+          "op": "Add",
+          "kernel": "jit_f32",
+          "change": -6162.0
+        },
+        {
+          "op": "ReduceMin",
+          "kernel": "ref_f32",
+          "change": -44612.0
+        },
+        {
+          "op": "ReduceMax",
+          "kernel": "ref_f32",
+          "change": -46353.0
+        },
+        {
+          "op": "FullyConnected",
+          "kernel": "acl_f32",
+          "change": -52032.0
+        }
+      ]
+    }
+  },
+  "validation_trials": [
+    {
+      "original": {
+        "ms": [
+          72.6464579347521,
+          71.89612509682775,
+          71.3084579911083,
+          71.42920792102814,
+          74.1551669780165,
+          73.71674990281463,
+          72.20741710625589,
+          73.49395891651511,
+          73.1181250885129,
+          73.10433313250542,
+          71.61708292551339,
+          72.02937500551343,
+          71.32370886392891,
+          70.99612499587238,
+          71.60137500613928,
+          71.09074993059039,
+          71.40387501567602,
+          71.81441620923579,
+          71.42150006256998,
+          71.45450008101761
+        ],
+        "p50": 71.71574956737459,
+        "p95": 73.73867075657472,
+        "checks": {},
+        "ok": true
+      },
+      "dynamic": {
+        "ms": [
+          162.3965830076486,
+          162.9452088382095,
+          279.78220814839005,
+          842.8774999920279,
+          235.93683307990432,
+          280.8550000190735,
+          236.31741688586771,
+          249.38187492080033,
+          165.42170802131295,
+          165.5590001028031,
+          160.30341712757945,
+          180.00074988231063,
+          174.29137509316206,
+          159.909209003672,
+          269.50041693635285,
+          263.81091703660786,
+          164.4012499600649,
+          161.81070799939334,
+          160.06583301350474,
+          162.6222908962518
+        ],
+        "p50": 169.92518759798259,
+        "p95": 308.9561250177216,
+        "checks": {
+          "last_hidden_state": {
+            "ok": false,
+            "relative_l2": 0.26814501475408664,
+            "max_abs": 0.7019831761717796
+          }
+        },
+        "ok": false
+      },
+      "fixed": {
+        "ms": [
+          227.26945905014873,
+          83.75429082661867,
+          84.21129104681313,
+          80.86662506684661,
+          80.46395797282457,
+          82.4221249204129,
+          83.08274997398257,
+          84.30329198017716,
+          104.09062495455146,
+          82.55570800974965,
+          84.3422501347959,
+          109.46079203858972,
+          81.78825001232326,
+          79.84124985523522,
+          79.51304106973112,
+          81.61529200151563,
+          101.14429192617536,
+          80.31324995681643,
+          80.8639160823077,
+          80.56683302856982
+        ],
+        "p50": 82.48891646508127,
+        "p95": 115.35122538916775,
+        "checks": {
+          "last_hidden_state": {
+            "ok": false,
+            "relative_l2": 0.26598903243049116,
+            "max_abs": 0.6201839447021484
+          }
+        },
+        "ok": false
+      }
+    },
+    {
+      "fixed": {
+        "ms": [
+          79.6122089959681,
+          79.96641704812646,
+          80.04854200407863,
+          81.28129201941192,
+          80.47241694293916,
+          81.3145840074867,
+          81.79954090155661,
+          81.35758293792605,
+          81.90804207697511,
+          80.48320887610316,
+          80.65787493251264,
+          81.09766710549593,
+          79.88824998028576,
+          79.89766611717641,
+          79.95179202407598,
+          80.25133400224149,
+          80.17020812258124,
+          80.36970812827349,
+          82.88258383981884,
+          80.83429094403982
+        ],
+        "p50": 80.47781290952116,
+        "p95": 81.9567691651173,
+        "checks": {
+          "last_hidden_state": {
+            "ok": false,
+            "relative_l2": 0.26598903243049116,
+            "max_abs": 0.6201839447021484
+          }
+        },
+        "ok": false
+      },
+      "dynamic": {
+        "ms": [
+          165.22149997763336,
+          159.60645792074502,
+          159.684875048697,
+          159.54874991439283,
+          162.33320790342987,
+          160.43750010430813,
+          160.66712490282953,
+          159.1522921808064,
+          160.04095785319805,
+          157.80933294445276,
+          157.68779208883643,
+          160.41008289903402,
+          157.0990001782775,
+          159.3540001194924,
+          158.11116714030504,
+          159.9994171410799,
+          157.75145799852908,
+          157.35370805487037,
+          160.62916605733335,
+          158.97970902733505
+        ],
+        "p50": 159.57760391756892,
+        "p95": 162.47762250714004,
+        "checks": {
+          "last_hidden_state": {
+            "ok": false,
+            "relative_l2": 0.26814501475408664,
+            "max_abs": 0.7019831761717796
+          }
+        },
+        "ok": false
+      },
+      "original": {
+        "ms": [
+          72.63420801609755,
+          71.80012506432831,
+          72.70091585814953,
+          74.20991593971848,
+          73.03862483240664,
+          71.75829191692173,
+          71.3117909617722,
+          72.1997912041843,
+          71.51787495240569,
+          71.23179081827402,
+          71.48608402349055,
+          72.54833308979869,
+          71.77912490442395,
+          71.61725009791553,
+          70.69637486711144,
+          70.7759999204427,
+          71.41016609966755,
+          71.46533415652812,
+          72.57941598072648,
+          72.22962495870888
+        ],
+        "p50": 71.76870841067284,
+        "p95": 73.09718938777223,
+        "checks": {},
+        "ok": true
+      }
+    }
+  ],
+  "fixed_sha256": "b52410a681e968f696757ced2e3522fdbab232b66af2fb52e5e8ffd512bdec10"
+}

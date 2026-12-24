@@ -15,6 +15,12 @@ sh setup.sh
 .venv/bin/python studio.py
 ```
 
+## 定位量化后的性能退化
+
+[算子分析与混合精度筛选](DIAGNOSIS.md) · [17 组候选数据](evidence/bge-search.json) · [对照实验](evidence/bge-diagnosis.json)
+
+主分支新增实验命令，v0.1.0 压缩包尚未包含。Apple M1 Pro 上的 BGE 测试显示，OpenVINO 对动态激活值求极值的开销很高，固定参数后中位延迟约减半。但与原始模型相比仍更慢，输出相对 L2 误差也超过 2%。本轮保留原模型。
+
 ## 验证 OpenVINO 实际执行设备
 
 安装 requirements-graph.txt 后，在仓库根目录运行以下命令。默认使用随仓库提供的 100 张数字图像，一次推理处理整个批次。
