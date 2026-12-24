@@ -2,6 +2,7 @@
 <title>TurnBench · ONNX 工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172c3b;font:15px/1.6 system-ui}main,header{max-width:1110px;margin:auto;padding:20px}nav{background:#112c39;color:white}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header strong{font-size:22px}header span{color:#99e5d9;font-size:13px}h1{font-size:clamp(25px,4vw,36px);margin:14px 0 0}h2{font-size:18px;margin:0 0 12px}p{margin:4px 0 16px}.cols{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px}section{background:white;padding:22px;border-radius:14px;border:1px solid #dce3e7;margin-bottom:14px}button{border:1px solid #bed0d6;background:white;color:#143746;font:inherit;border-radius:8px;padding:8px 14px;cursor:pointer}button.go{background:#066e65;color:white;border-color:#066e65;width:100%;font-weight:650}button:disabled{opacity:.45;cursor:wait}input,textarea{min-width:0;display:block;font:inherit;padding:8px;width:100%;margin:6px 0 14px;border:1px solid #ccd8dd;border-radius:7px}textarea{font:14px/1.5 monospace;resize:vertical}small,footer,.muted{color:#506575;font-size:13px}#status{margin:14px 0 0;overflow-wrap:anywhere}#status.bad{color:#a03921}#status.good{color:#067568}label{font-weight:600}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}td,th{padding:10px 6px;border-bottom:1px solid #e4ebee}th{font-size:13px;color:#526575}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}#meta{overflow-wrap:anywhere}.tag{display:inline-block;background:#e8f4f1;color:#0c665c;padding:3px 9px;border-radius:5px;margin:4px 5px 3px 0;font-size:13px}.bar{background:#139182;height:8px;border-radius:4px;margin-top:3px}#verdict{padding:14px;background:#eef3f8;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}#checks{overflow-wrap:anywhere}#save{padding:6px 12px}#meta p{margin:9px 0}footer{margin-bottom:18px}#model{font-size:13px}#sample{font-size:13px}@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr);gap:0}main{padding:12px}section{padding:16px}}
+#quantify{width:100%;margin-top:8px}#tol{max-width:115px;margin:0}#settings{margin-top:15px}#summary{overflow-wrap:anywhere}.choice{padding:14px;background:#edf5f4;border-left:4px solid #187568;margin:10px 0}.choice p{margin:5px 0}#quantResult h2{margin-bottom:6px}#quantResult small{display:block;margin:8px 0}#quantResult details{margin:8px 0;font-size:13px}summary{cursor:pointer} 
 </style>
 <nav><header><strong>◩ TurnBench</strong><span>●　本机 CPU　 /　 ONNX Runtime × OpenVINO</span></header></nav>
 <main><h1>模型推理工作台</h1><p class=muted>检查模型输入，用同一组张量测量两种后端，并逐个核对输出。</p>
@@ -11,21 +12,32 @@
 <small>NPZ 中的键名与数据类型需匹配模型。无样本时使用合成输入，名称含 mask 的张量填 1，其余填 0。</small>
 <div id=shapeBox hidden><label>输入形状 JSON<textarea id=shapes rows=5></textarea></label><small>动态维度需填写正整数。相同符号需保持一致。</small></div>
 <p id=source></p><button class=go id=run>运行双后端测试</button>
+<div id=settings><div class=row><label for=tol>浮点相对 L2 上限 (%)</label><input id=tol type=number min=0 max=100 value=2 step=any></div>
+<label for=cls>分类输出 · 可选</label>
+<select id=cls style="width:100%;padding:8px;font:inherit;background:white;border:1px solid #bed0d6;border-radius:7px"></select>
+<small>选定二维分类分数后，任何一行最高分类别改变都会标记为回归。</small>
+<button id=quantify>评估 INT8 量化</button><small>支持含常量权重的 MatMul 或可转换的 Gemm。两轮测试交替运行原模型和候选模型。</small></div>
 <p role=status id=status></p></section>
 <section><h2>内置示例</h2><p>七段数字识别 · 100 张合成图像，输出类别分数和数字编号。</p><button id=demo>重新载入示例</button></section>
 </div><div><section><h2>02　计算图</h2><div id=meta>正在读取示例…</div></section>
-<section><div class=row><h2>03　推理对比</h2><button hidden id=save>下载 JSON</button></div>
+<section id=quantResult hidden><h2>03　量化取舍</h2>
+<div id=summary></div><small>同一后端逐项检查最后一次输出。仅当提供样本、各浮点输出相对 L2 达标、整数完全相等、最大峰值 RSS 增幅不超过 10%，且两轮 P95 均降低至少 5% 时，列为候选。仍需在业务数据上验证。</small>
+<div class=row><button id=getReport>下载评估 JSON</button><button id=getModel>导出实验模型</button></div></section>
+<section id=normal><div class=row><h2>03　推理对比</h2><button hidden id=save>下载 JSON</button></div>
 <div id=verdict>选择运行后，每个后端预热 3 次，独立计时 30 次。</div>
 <div class=scroll><table><thead><tr><th>后端</th><th>加载 ms</th><th>P50 ms</th><th>P95 ms</th><th>峰值 MiB</th></tr></thead><tbody id=stats></tbody></table></div>
 <div id=checks></div><p class=muted>每个后端使用独立进程，算子内 2 线程。加载含运行库导入与模型编译。耗时是整批的前向调用，峰值是进程历史 RSS。</p></section></div></div>
 <footer>仅运行可信模型。服务监听本机回环地址，临时文件随请求清理。只支持单文件 ONNX 和数值张量，每个文件最多 256 MiB。模型与样本不会发到外部服务。</footer></main>
 <script>
 const $=id=>document.getElementById(id)
-let example=true,result=null,valid=false
+let candidate=null,example=true,result=null,valid=false
 const text=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
-function reset(){result=null;$('save').hidden=true;$('stats').replaceChildren();$('checks').replaceChildren();$('verdict').textContent='每个后端预热 3 次，独立计时 30 次。'}
+function reset(){candidate=null;$('quantResult').hidden=true;$('normal').hidden=false;result=null;$('save').hidden=true;$('stats').replaceChildren();$('checks').replaceChildren();$('verdict').textContent='每个后端预热 3 次，独立计时 30 次。'}
 function show(spec){
  const el=$('meta');el.replaceChildren()
+ $('cls').replaceChildren(new Option('仅对比数值',''))
+ for(const name of spec.outputs)$('cls').add(new Option(name,name))
+ if(example)$('cls').value='scores'
  const forms={}
  text(el,'b','ONNX · opset '+spec.opset.join(', ')+'　'+(spec.bytes/1024).toFixed(1)+' KiB')
  for(const [k,v] of Object.entries(spec.inputs)){
@@ -52,28 +64,64 @@ function display(r){
  text($('checks'),'small','最后一次推理对照 ORT。浮点按 rtol 1e-4、atol 1e-5 核对，整数逐项相等。仅代表当前输入。')
  $('save').hidden=false
 }
-async function request(run){
+function showQuant(r){
+ $('normal').hidden=true;$('quantResult').hidden=false
+ const target=$('summary');target.replaceChildren()
+ const file=n=>n<1048576?(n/1024).toFixed(2)+' KiB':(n/1048576).toFixed(2)+' MiB'
+ text(target,'p',file(r.original.bytes)+' → '+file(r.candidate.bytes)+'　'+r.candidate.operators.MatMulInteger+' 个整数矩阵乘法')
+ const status={incomplete:'后端运行未完成',candidate:'通过本批筛选，可进一步验证',need_sample:'合成输入，暂不推荐',output_drift:'保留原模型 · 输出偏差超限',latency:'保留原模型 · 延迟收益不足或不稳定',memory:'保留原模型 · 峰值内存增幅超限'}
+ for(const k of ['ort','ov']){
+   const v=r.decisions[k],el=text(target,'div','');el.className='choice'
+   text(el,'b',(k==='ort'?'ONNX Runtime':'OpenVINO')+'　'+status[v.status])
+   if(!v.summary){
+     for(const t of r.trials)for(const m of ['original','int8'])if(t[m].backend[k].error)text(el,'small',t[m].backend[k].error)
+     continue
+   }
+   const a=v.summary.original,b=v.summary.int8
+   text(el,'p','P95 中位数 '+a.p95.toFixed(4)+' → '+b.p95.toFixed(4)+' ms')
+   text(el,'p','最高 RSS '+a.peak.toFixed(1)+' → '+b.peak.toFixed(1)+' MiB')
+   for(const [i,t] of r.trials.entries()){
+     const d=text(el,'details','');d.open=i===0
+     text(d,'summary','第 '+(i+1)+' 轮 P95　'+t.original.backend[k].p95.toFixed(4)+' → '+t.int8.backend[k].p95.toFixed(4)+' ms')
+     for(const [name,c] of Object.entries(r.drift[k][i]))text(d,'div',(c.ok?'✓ ':'△ ')+name+'　'+(c.error||('different' in c?'差异 '+c.different+' / '+c.total:'相对 L2 '+(100*c.relative_l2).toFixed(3)+'%'))+('top_changes' in c?' · 类别改变 '+c.top_changes+' / '+c.rows:''))
+   }
+ }
+}
+const encodeHeader=s=>JSON.stringify(s).replace(/[^ -~]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
+async function request(run,quant=false){
  reset();if(!run){valid=false;$('meta').textContent='读取中…';$('shapeBox').hidden=true}
- const controls=['run','model','sample','demo','shapes']
+ const controls=['run','model','sample','demo','shapes','quantify','tol']
  controls.forEach(k=>$(k).disabled=true)
- const msg=$('status');msg.className='';msg.textContent=run?'正在启动测试进程…':'检查模型中…'
+ const msg=$('status');msg.className='';msg.textContent=quant?'正在量化并完成 8 次独立进程测试…':run?'正在启动测试进程…':'检查模型中…'
  try{
+ if(quant&&(!$('tol').value||!$('tol').checkValidity()))throw Error('请输入 0 到 100 的百分数')
  const model=$('model').files[0],sample=$('sample').files[0]
  if(!example&&!model)throw Error('请选择模型')
  const files=example?[]:[model,...(run&&sample?[sample]:[])]
  if(files.some(f=>f.size>256*1024**2))throw Error('文件超过 256 MiB')
  const shapes=run&&!example&&!sample?JSON.stringify(JSON.parse($('shapes').value)).replace(/[^ -~]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')):'{}'
- const res=await fetch(run?'/run':'/inspect',{method:'POST',headers:{'X-TurnBench':'__TOKEN__','X-Model-Bytes':example?0:model.size,'X-Demo':+example,'X-Shapes':shapes},body:new Blob(files)})
- const d=await res.json();if(!res.ok)throw Error(d.error)
+ const res=await fetch(quant?'/optimize':run?'/run':'/inspect',{method:'POST',headers:{'X-TurnBench':'__TOKEN__','X-Model-Bytes':example?0:model.size,'X-Demo':+example,'X-Shapes':shapes,'X-Class-Output':$('cls').value?encodeHeader($('cls').value):'','X-Tolerance':quant?Number($('tol').value)/100:0},body:new Blob(files)})
+ if(!res.ok)throw Error((await res.json()).error)
+ if(quant){
+   const blob=await res.blob(),n=Number(res.headers.get('X-Report-Length'))
+   result=JSON.parse(await blob.slice(0,n).text());candidate=blob.slice(n)
+   if(candidate.size!==result.candidate.bytes)throw Error('候选文件不完整')
+   showQuant(result);msg.textContent='评估结束，可导出实验模型。';return
+ }
+ const d=await res.json()
  if(run){result=d;display(d)}else{show(d);valid=true}
- msg.className='good';msg.textContent=run?'测量结束，结果可下载。':'已读取模型。'
+ msg.className='good';msg.textContent=quant?'正在量化并完成 8 次独立进程测试…':run?'测量结束，结果可下载。':'已读取模型。'
  }catch(e){msg.className='bad';msg.textContent=e.message;if(!run)$('meta').textContent='无法读取模型。'}
- finally{controls.forEach(k=>$(k).disabled=false);$('run').disabled=!valid}
+ finally{controls.forEach(k=>$(k).disabled=false);$('quantify').disabled=$('run').disabled=!valid}
 }
 function demo(){example=true;$('source').textContent='当前使用内置模型和样本';$('model').value='';$('sample').value='';request(false)}
 $('model').onchange=()=>{example=false;$('sample').value='';$('source').textContent='当前使用本机文件';request(false)}
 $('sample').onchange=()=>{if(example){$('sample').value='';$('status').textContent='请先选择外部模型。';return}reset();$('shapeBox').hidden=!!$('sample').files[0]}
 $('shapes').oninput=reset
+$('quantify').onclick=()=>request(true,true)
+$('tol').oninput=$('cls').onchange=reset
+$('getReport').onclick=()=>$('save').click()
+$('getModel').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(candidate);a.download='turnbench-candidate.onnx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('run').onclick=()=>request(true);$('demo').onclick=demo
 $('save').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));link.download='turnbench-result.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)}
 demo()

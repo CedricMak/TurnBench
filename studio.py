@@ -36,10 +36,22 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid_host() or self.headers.get('X-TurnBench')!=TOKEN:
             return self.send(b'{}',403)
         try:
-            if self.path not in ('/inspect','/run'):
+            if self.path not in ('/inspect','/run','/optimize'):
                 raise ValueError('unknown action')
             with tempfile.TemporaryDirectory() as d:
                 payload=self.execute(Path(d))
+                if self.path=='/optimize':
+                    candidate=Path(d)/'candidate.onnx'
+                    self.send_response(200)
+                    self.send_header('Content-Type','application/octet-stream')
+                    self.send_header('Content-Length',str(len(payload)+candidate.stat().st_size))
+                    self.send_header('X-Report-Length',str(len(payload)))
+                    self.send_header('Cache-Control','no-store')
+                    self.end_headers()
+                    self.wfile.write(payload)
+                    with candidate.open('rb') as src:
+                        shutil.copyfileobj(src,self.wfile)
+                    return
         except (ValueError,subprocess.TimeoutExpired,subprocess.CalledProcessError,OSError) as exc:
             message=str(exc)
             if isinstance(exc,subprocess.CalledProcessError):
@@ -70,13 +82,19 @@ class Handler(BaseHTTPRequestHandler):
                             out.write(chunk)
                             count-=len(chunk)
         cmd=[sys.executable,str(ROOT/'inspect_model.py'),str(model)]
+        if self.path=='/optimize':
+            cmd[1]=str(ROOT/'optimize.py')
+            cmd+=['--export',str(folder/'candidate.onnx'),'--tolerance',str(float(self.headers.get('X-Tolerance','0.02')))]
+            cls=self.headers.get('X-Class-Output','')
+            if cls:
+                cmd+=['--classification='+json.loads(cls)]
         if self.path=='/inspect':
             cmd+=['--inspect']
         elif sample.exists():
             cmd+=['--sample',str(sample)]
         else:
             cmd+=['--shapes',self.headers.get('X-Shapes','{}')]
-        return subprocess.run(cmd,capture_output=True,check=True,timeout=265).stdout
+        return subprocess.run(cmd,capture_output=True,check=True,timeout=1020 if self.path=='/optimize' else 265).stdout
 
 
 if __name__=='__main__':

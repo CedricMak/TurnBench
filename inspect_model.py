@@ -142,7 +142,7 @@ def compare_output(a,b):
     return result
 
 
-def benchmark(path,sample=None,shapes=None,repeats=30):
+def benchmark(path,sample=None,shapes=None,repeats=30,*,output_dir=None):
     if type(repeats)!=int or not 5<=repeats<=200:
         raise ValueError('重复次数须为 5 到 200')
     spec=inspect(path)
@@ -167,6 +167,9 @@ def benchmark(path,sample=None,shapes=None,repeats=30):
             except (subprocess.TimeoutExpired,ValueError) as e:
                 result=dict(error=str(e))
             report['backend'][backend]=result
+            if output_dir is not None and 'error' not in result:
+                import shutil
+                shutil.copyfile(folder/(backend+'.npz'),output_dir/(backend+'.npz'))
         if not any('error' in v for v in report['backend'].values()):
             with np.load(folder/'ort.npz') as a,np.load(folder/'ov.npz') as b:
                 for i,name in enumerate(spec['outputs']):
