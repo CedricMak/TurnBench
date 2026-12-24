@@ -1,0 +1,1162 @@
+{
+  "params": {
+    "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.054362159222364426,
+      93
+    ],
+    "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.026092728599905968,
+      132
+    ],
+    "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.17419320344924927,
+      60
+    ],
+    "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.02756262943148613,
+      6
+    ],
+    "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.06029011309146881,
+      87
+    ],
+    "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.022182852029800415,
+      126
+    ],
+    "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.20460279285907745,
+      131
+    ],
+    "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.0702369287610054,
+      2
+    ],
+    "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.09265236556529999,
+      160
+    ],
+    "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.021385440602898598,
+      133
+    ],
+    "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.1653696894645691,
+      187
+    ],
+    "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.030174952000379562,
+      6
+    ],
+    "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.17184799909591675,
+      108
+    ],
+    "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.01766997016966343,
+      133
+    ],
+    "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.10225686430931091,
+      30
+    ],
+    "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.018459444865584373,
+      9
+    ]
+  },
+  "traces": {
+    "21": [
+      {
+        "node": "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.0,
+        "restored_max": 0.0,
+        "input_delta": 0.0,
+        "scales": [
+          0.046209655702114105,
+          0.046209655702114105
+        ],
+        "zero": [
+          64,
+          64
+        ],
+        "changed_codes": 0,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.00808109063655138,
+        "restored_max": 0.024612724781036377,
+        "input_delta": 0.0,
+        "scales": [
+          0.024182124063372612,
+          0.025537537410855293
+        ],
+        "zero": [
+          141,
+          135
+        ],
+        "changed_codes": 9728,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.04752906784415245,
+        "restored_max": 0.22175860404968262,
+        "input_delta": 0.12447261810302734,
+        "scales": [
+          0.16042836010456085,
+          0.17171211540699005
+        ],
+        "zero": [
+          60,
+          59
+        ],
+        "changed_codes": 8643,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.013721048831939697,
+        "restored_max": 0.2258697748184204,
+        "input_delta": 0.22659021615982056,
+        "scales": [
+          0.028715122491121292,
+          0.02894166298210621
+        ],
+        "zero": [
+          6,
+          6
+        ],
+        "changed_codes": 12782,
+        "codes": 38912
+      },
+      {
+        "node": "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.03258521854877472,
+        "restored_max": 0.19326531887054443,
+        "input_delta": 0.17074216902256012,
+        "scales": [
+          0.05944843590259552,
+          0.06007010117173195
+        ],
+        "zero": [
+          88,
+          87
+        ],
+        "changed_codes": 7650,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.02436191961169243,
+        "restored_max": 0.2004796862602234,
+        "input_delta": 0.20743083953857422,
+        "scales": [
+          0.015231914818286896,
+          0.018799874931573868
+        ],
+        "zero": [
+          123,
+          121
+        ],
+        "changed_codes": 8833,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.050243277102708817,
+        "restored_max": 0.34775543212890625,
+        "input_delta": 0.29035377502441406,
+        "scales": [
+          0.19446617364883423,
+          0.20334193110466003
+        ],
+        "zero": [
+          132,
+          132
+        ],
+        "changed_codes": 1849,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.02571430616080761,
+        "restored_max": 0.7925167083740234,
+        "input_delta": 0.7868576049804688,
+        "scales": [
+          0.04693104326725006,
+          0.05688782036304474
+        ],
+        "zero": [
+          4,
+          3
+        ],
+        "changed_codes": 26536,
+        "codes": 38912
+      },
+      {
+        "node": "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.04581184312701225,
+        "restored_max": 0.2779417634010315,
+        "input_delta": 0.22739338874816895,
+        "scales": [
+          0.09092241525650024,
+          0.09166163206100464
+        ],
+        "zero": [
+          161,
+          161
+        ],
+        "changed_codes": 4376,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.038248952478170395,
+        "restored_max": 0.2820737361907959,
+        "input_delta": 0.2823224663734436,
+        "scales": [
+          0.013505002483725548,
+          0.0169407669454813
+        ],
+        "zero": [
+          139,
+          122
+        ],
+        "changed_codes": 9714,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.049987804144620895,
+        "restored_max": 0.3765907287597656,
+        "input_delta": 0.39850807189941406,
+        "scales": [
+          0.16031919419765472,
+          0.16254344582557678
+        ],
+        "zero": [
+          189,
+          188
+        ],
+        "changed_codes": 8317,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.019388629123568535,
+        "restored_max": 0.5436148047447205,
+        "input_delta": 0.5332692861557007,
+        "scales": [
+          0.02154972217977047,
+          0.022708136588335037
+        ],
+        "zero": [
+          8,
+          7
+        ],
+        "changed_codes": 24864,
+        "codes": 38912
+      },
+      {
+        "node": "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05242425575852394,
+        "restored_max": 0.5662307739257812,
+        "input_delta": 0.5706472396850586,
+        "scales": [
+          0.16847217082977295,
+          0.17029687762260437
+        ],
+        "zero": [
+          108,
+          108
+        ],
+        "changed_codes": 2847,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.04420747607946396,
+        "restored_max": 0.29028815031051636,
+        "input_delta": 0.28734010457992554,
+        "scales": [
+          0.011082323268055916,
+          0.013522152788937092
+        ],
+        "zero": [
+          138,
+          121
+        ],
+        "changed_codes": 9688,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05769699439406395,
+        "restored_max": 0.4709758758544922,
+        "input_delta": 0.4541206359863281,
+        "scales": [
+          0.09576747566461563,
+          0.09864196926355362
+        ],
+        "zero": [
+          21,
+          23
+        ],
+        "changed_codes": 9520,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.011710184626281261,
+        "restored_max": 0.25199878215789795,
+        "input_delta": 0.25643134117126465,
+        "scales": [
+          0.007592011243104935,
+          0.013110739178955555
+        ],
+        "zero": [
+          22,
+          13
+        ],
+        "changed_codes": 25972,
+        "codes": 38912
+      }
+    ],
+    "27": [
+      {
+        "node": "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.0,
+        "restored_max": 0.0,
+        "input_delta": 0.0,
+        "scales": [
+          0.04538268223404884,
+          0.04538268223404884
+        ],
+        "zero": [
+          60,
+          60
+        ],
+        "changed_codes": 0,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.0070634325966238976,
+        "restored_max": 0.02083161473274231,
+        "input_delta": 0.0,
+        "scales": [
+          0.018793096765875816,
+          0.02328677475452423
+        ],
+        "zero": [
+          125,
+          118
+        ],
+        "changed_codes": 9633,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.03899954631924629,
+        "restored_max": 0.18813756108283997,
+        "input_delta": 0.08619499206542969,
+        "scales": [
+          0.16438932716846466,
+          0.1723054051399231
+        ],
+        "zero": [
+          59,
+          61
+        ],
+        "changed_codes": 9725,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.015544879250228405,
+        "restored_max": 0.20579993724822998,
+        "input_delta": 0.22097468376159668,
+        "scales": [
+          0.02217128686606884,
+          0.026666244491934776
+        ],
+        "zero": [
+          8,
+          6
+        ],
+        "changed_codes": 32633,
+        "codes": 38912
+      },
+      {
+        "node": "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.030502768233418465,
+        "restored_max": 0.20201468467712402,
+        "input_delta": 0.17561794817447662,
+        "scales": [
+          0.05932367965579033,
+          0.05984636768698692
+        ],
+        "zero": [
+          88,
+          88
+        ],
+        "changed_codes": 4330,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.02274070866405964,
+        "restored_max": 0.2065933495759964,
+        "input_delta": 0.20651262998580933,
+        "scales": [
+          0.014397475868463516,
+          0.018625430762767792
+        ],
+        "zero": [
+          122,
+          123
+        ],
+        "changed_codes": 8830,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.049129683524370193,
+        "restored_max": 0.3625459671020508,
+        "input_delta": 0.2901134490966797,
+        "scales": [
+          0.19508041441440582,
+          0.20303958654403687
+        ],
+        "zero": [
+          130,
+          131
+        ],
+        "changed_codes": 8814,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.01613340899348259,
+        "restored_max": 0.4314596652984619,
+        "input_delta": 0.4118156433105469,
+        "scales": [
+          0.05284081771969795,
+          0.054001543670892715
+        ],
+        "zero": [
+          3,
+          3
+        ],
+        "changed_codes": 8662,
+        "codes": 38912
+      },
+      {
+        "node": "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.045658838003873825,
+        "restored_max": 0.2846871614456177,
+        "input_delta": 0.2686433792114258,
+        "scales": [
+          0.09129854291677475,
+          0.09249760210514069
+        ],
+        "zero": [
+          161,
+          159
+        ],
+        "changed_codes": 9580,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.03769747540354729,
+        "restored_max": 0.29556703567504883,
+        "input_delta": 0.30260777473449707,
+        "scales": [
+          0.011456489562988281,
+          0.01745593547821045
+        ],
+        "zero": [
+          128,
+          126
+        ],
+        "changed_codes": 9218,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05880033224821091,
+        "restored_max": 0.418853759765625,
+        "input_delta": 0.4431915283203125,
+        "scales": [
+          0.15933676064014435,
+          0.16555553674697876
+        ],
+        "zero": [
+          189,
+          185
+        ],
+        "changed_codes": 9725,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.017705712467432022,
+        "restored_max": 0.48441219329833984,
+        "input_delta": 0.47902393341064453,
+        "scales": [
+          0.01884554512798786,
+          0.024856388568878174
+        ],
+        "zero": [
+          9,
+          7
+        ],
+        "changed_codes": 24265,
+        "codes": 38912
+      },
+      {
+        "node": "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.06061820685863495,
+        "restored_max": 0.3887157440185547,
+        "input_delta": 0.36124610900878906,
+        "scales": [
+          0.16806113719940186,
+          0.17593979835510254
+        ],
+        "zero": [
+          108,
+          104
+        ],
+        "changed_codes": 9720,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.04296917840838432,
+        "restored_max": 0.23525381088256836,
+        "input_delta": 0.23070916533470154,
+        "scales": [
+          0.010729707777500153,
+          0.014508548192679882
+        ],
+        "zero": [
+          128,
+          126
+        ],
+        "changed_codes": 9348,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05892587825655937,
+        "restored_max": 0.29013729095458984,
+        "input_delta": 0.31952476501464844,
+        "scales": [
+          0.09506352245807648,
+          0.10117924213409424
+        ],
+        "zero": [
+          19,
+          22
+        ],
+        "changed_codes": 9716,
+        "codes": 9728
+      },
+      {
+        "node": "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.011967743746936321,
+        "restored_max": 0.32755255699157715,
+        "input_delta": 0.32958173751831055,
+        "scales": [
+          0.011050011962652206,
+          0.014173476956784725
+        ],
+        "zero": [
+          15,
+          12
+        ],
+        "changed_codes": 21698,
+        "codes": 38912
+      }
+    ],
+    "32": [
+      {
+        "node": "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.005635276902467012,
+        "restored_max": 0.04448183998465538,
+        "input_delta": 0.0,
+        "scales": [
+          0.04448183998465538,
+          0.0447976291179657
+        ],
+        "zero": [
+          57,
+          58
+        ],
+        "changed_codes": 9869,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.009088578633964062,
+        "restored_max": 0.06439733505249023,
+        "input_delta": 0.05918431282043457,
+        "scales": [
+          0.020958611741662025,
+          0.024075809866189957
+        ],
+        "zero": [
+          122,
+          107
+        ],
+        "changed_codes": 10238,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.02979028783738613,
+        "restored_max": 0.1871175765991211,
+        "input_delta": 0.08297300338745117,
+        "scales": [
+          0.16808007657527924,
+          0.1732194870710373
+        ],
+        "zero": [
+          58,
+          58
+        ],
+        "changed_codes": 1152,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.011998076923191547,
+        "restored_max": 0.21055543422698975,
+        "input_delta": 0.20169812440872192,
+        "scales": [
+          0.026374423876404762,
+          0.026821330189704895
+        ],
+        "zero": [
+          6,
+          6
+        ],
+        "changed_codes": 12365,
+        "codes": 40960
+      },
+      {
+        "node": "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.029807869344949722,
+        "restored_max": 0.1743205040693283,
+        "input_delta": 0.14415299892425537,
+        "scales": [
+          0.05936748534440994,
+          0.06031297519803047
+        ],
+        "zero": [
+          88,
+          87
+        ],
+        "changed_codes": 8189,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.02276218868792057,
+        "restored_max": 0.3031059503555298,
+        "input_delta": 0.306410014629364,
+        "scales": [
+          0.019687945023179054,
+          0.020405881106853485
+        ],
+        "zero": [
+          137,
+          130
+        ],
+        "changed_codes": 10228,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.0405578687787056,
+        "restored_max": 0.27636146545410156,
+        "input_delta": 0.22261810302734375,
+        "scales": [
+          0.1990284025669098,
+          0.2042524814605713
+        ],
+        "zero": [
+          130,
+          132
+        ],
+        "changed_codes": 10237,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.0242777056992054,
+        "restored_max": 0.5918068885803223,
+        "input_delta": 0.568170428276062,
+        "scales": [
+          0.04888738691806793,
+          0.0563349612057209
+        ],
+        "zero": [
+          3,
+          3
+        ],
+        "changed_codes": 11544,
+        "codes": 40960
+      },
+      {
+        "node": "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.04455623775720596,
+        "restored_max": 0.2768782377243042,
+        "input_delta": 0.22437232732772827,
+        "scales": [
+          0.09099219739437103,
+          0.0915495753288269
+        ],
+        "zero": [
+          161,
+          161
+        ],
+        "changed_codes": 4561,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.03260605409741402,
+        "restored_max": 0.2197992205619812,
+        "input_delta": 0.21966341137886047,
+        "scales": [
+          0.011782081797719002,
+          0.01963205449283123
+        ],
+        "zero": [
+          127,
+          138
+        ],
+        "changed_codes": 10042,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.045297641307115555,
+        "restored_max": 0.4312400817871094,
+        "input_delta": 0.40547752380371094,
+        "scales": [
+          0.16228027641773224,
+          0.1627250760793686
+        ],
+        "zero": [
+          187,
+          188
+        ],
+        "changed_codes": 8831,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.016895823180675507,
+        "restored_max": 0.4772648811340332,
+        "input_delta": 0.46495842933654785,
+        "scales": [
+          0.013389142230153084,
+          0.028929388150572777
+        ],
+        "zero": [
+          13,
+          6
+        ],
+        "changed_codes": 34195,
+        "codes": 40960
+      },
+      {
+        "node": "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05049072578549385,
+        "restored_max": 0.39578914642333984,
+        "input_delta": 0.4258098602294922,
+        "scales": [
+          0.16661597788333893,
+          0.16835027933120728
+        ],
+        "zero": [
+          110,
+          109
+        ],
+        "changed_codes": 8751,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.04060473293066025,
+        "restored_max": 0.2625363767147064,
+        "input_delta": 0.258567214012146,
+        "scales": [
+          0.014495876617729664,
+          0.015351538546383381
+        ],
+        "zero": [
+          148,
+          134
+        ],
+        "changed_codes": 10234,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05073311924934387,
+        "restored_max": 0.5085678100585938,
+        "input_delta": 0.45517539978027344,
+        "scales": [
+          0.09793420881032944,
+          0.09937350451946259
+        ],
+        "zero": [
+          24,
+          28
+        ],
+        "changed_codes": 10238,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.010511120781302452,
+        "restored_max": 0.3339028060436249,
+        "input_delta": 0.3316059410572052,
+        "scales": [
+          0.00775441899895668,
+          0.014347949996590614
+        ],
+        "zero": [
+          22,
+          12
+        ],
+        "changed_codes": 30729,
+        "codes": 40960
+      }
+    ],
+    "34": [
+      {
+        "node": "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.005300585180521011,
+        "restored_max": 0.04447751119732857,
+        "input_delta": 0.0,
+        "scales": [
+          0.04447751119732857,
+          0.0447976291179657
+        ],
+        "zero": [
+          57,
+          58
+        ],
+        "changed_codes": 9894,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.008940910920500755,
+        "restored_max": 0.05292701721191406,
+        "input_delta": 0.04556930065155029,
+        "scales": [
+          0.021925199776887894,
+          0.024075809866189957
+        ],
+        "zero": [
+          93,
+          107
+        ],
+        "changed_codes": 10235,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.015555856749415398,
+        "restored_max": 0.22997379302978516,
+        "input_delta": 0.12005138397216797,
+        "scales": [
+          0.1714812070131302,
+          0.1732194870710373
+        ],
+        "zero": [
+          56,
+          58
+        ],
+        "changed_codes": 10237,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.011484628543257713,
+        "restored_max": 0.17141193151474,
+        "input_delta": 0.17096805572509766,
+        "scales": [
+          0.022755274549126625,
+          0.026821330189704895
+        ],
+        "zero": [
+          7,
+          6
+        ],
+        "changed_codes": 19858,
+        "codes": 40960
+      },
+      {
+        "node": "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.022173097357153893,
+        "restored_max": 0.12958884239196777,
+        "input_delta": 0.11621904373168945,
+        "scales": [
+          0.060023851692676544,
+          0.06031297519803047
+        ],
+        "zero": [
+          87,
+          87
+        ],
+        "changed_codes": 3475,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.019076179713010788,
+        "restored_max": 0.16498029232025146,
+        "input_delta": 0.16247916221618652,
+        "scales": [
+          0.018524540588259697,
+          0.020405881106853485
+        ],
+        "zero": [
+          123,
+          130
+        ],
+        "changed_codes": 10214,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.042240988463163376,
+        "restored_max": 0.39781761169433594,
+        "input_delta": 0.2847480773925781,
+        "scales": [
+          0.19683051109313965,
+          0.2042524814605713
+        ],
+        "zero": [
+          134,
+          132
+        ],
+        "changed_codes": 10240,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.022438310086727142,
+        "restored_max": 0.3493092358112335,
+        "input_delta": 0.3252233862876892,
+        "scales": [
+          0.049999307841062546,
+          0.0563349612057209
+        ],
+        "zero": [
+          3,
+          3
+        ],
+        "changed_codes": 10775,
+        "codes": 40960
+      },
+      {
+        "node": "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.04253922030329704,
+        "restored_max": 0.2665567398071289,
+        "input_delta": 0.23999467492103577,
+        "scales": [
+          0.09020090848207474,
+          0.0915495753288269
+        ],
+        "zero": [
+          163,
+          161
+        ],
+        "changed_codes": 10157,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.03430086374282837,
+        "restored_max": 0.33484286069869995,
+        "input_delta": 0.33441323041915894,
+        "scales": [
+          0.014740186743438244,
+          0.01963205449283123
+        ],
+        "zero": [
+          114,
+          138
+        ],
+        "changed_codes": 10240,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05291833356022835,
+        "restored_max": 0.5581035614013672,
+        "input_delta": 0.5024299621582031,
+        "scales": [
+          0.1578429639339447,
+          0.1627250760793686
+        ],
+        "zero": [
+          190,
+          188
+        ],
+        "changed_codes": 10238,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.01772204041481018,
+        "restored_max": 0.6712007522583008,
+        "input_delta": 0.6684675216674805,
+        "scales": [
+          0.025220051407814026,
+          0.028929388150572777
+        ],
+        "zero": [
+          7,
+          6
+        ],
+        "changed_codes": 21662,
+        "codes": 40960
+      },
+      {
+        "node": "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05740715190768242,
+        "restored_max": 0.41828060150146484,
+        "input_delta": 0.42017459869384766,
+        "scales": [
+          0.16495110094547272,
+          0.16835027933120728
+        ],
+        "zero": [
+          110,
+          109
+        ],
+        "changed_codes": 8667,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear",
+        "restored_mae": 0.05059274286031723,
+        "restored_max": 0.26502376794815063,
+        "input_delta": 0.25859203934669495,
+        "scales": [
+          0.010610200464725494,
+          0.015351538546383381
+        ],
+        "zero": [
+          131,
+          134
+        ],
+        "changed_codes": 9895,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+        "restored_mae": 0.05995383858680725,
+        "restored_max": 0.6074209213256836,
+        "input_delta": 0.5973663330078125,
+        "scales": [
+          0.09751639515161514,
+          0.09937350451946259
+        ],
+        "zero": [
+          29,
+          28
+        ],
+        "changed_codes": 7886,
+        "codes": 10240
+      },
+      {
+        "node": "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+        "restored_mae": 0.01397180836647749,
+        "restored_max": 0.5735465288162231,
+        "input_delta": 0.5681129693984985,
+        "scales": [
+          0.013520972803235054,
+          0.014347949996590614
+        ],
+        "zero": [
+          13,
+          12
+        ],
+        "changed_codes": 24216,
+        "codes": 40960
+      }
+    ]
+  },
+  "excluded": {
+    "layer0": [
+      "/encoder/layer.0/attention/self/query/MatMul",
+      "/encoder/layer.0/attention/self/key/MatMul",
+      "/encoder/layer.0/attention/self/value/MatMul",
+      "/encoder/layer.0/attention/output/dense/MatMul",
+      "/encoder/layer.0/intermediate/dense/MatMul",
+      "/encoder/layer.0/output/dense/MatMul"
+    ],
+    "layer1": [
+      "/encoder/layer.1/attention/self/query/MatMul",
+      "/encoder/layer.1/attention/self/key/MatMul",
+      "/encoder/layer.1/attention/self/value/MatMul",
+      "/encoder/layer.1/attention/output/dense/MatMul",
+      "/encoder/layer.1/intermediate/dense/MatMul",
+      "/encoder/layer.1/output/dense/MatMul"
+    ],
+    "layer2": [
+      "/encoder/layer.2/attention/self/query/MatMul",
+      "/encoder/layer.2/attention/self/key/MatMul",
+      "/encoder/layer.2/attention/self/value/MatMul",
+      "/encoder/layer.2/attention/output/dense/MatMul",
+      "/encoder/layer.2/intermediate/dense/MatMul",
+      "/encoder/layer.2/output/dense/MatMul"
+    ],
+    "layer3": [
+      "/encoder/layer.3/attention/self/query/MatMul",
+      "/encoder/layer.3/attention/self/key/MatMul",
+      "/encoder/layer.3/attention/self/value/MatMul",
+      "/encoder/layer.3/attention/output/dense/MatMul",
+      "/encoder/layer.3/intermediate/dense/MatMul",
+      "/encoder/layer.3/output/dense/MatMul"
+    ],
+    "embedding_only": [
+      "/encoder/layer.0/attention/self/query/MatMul",
+      "/encoder/layer.0/attention/self/key/MatMul",
+      "/encoder/layer.0/attention/self/value/MatMul",
+      "/encoder/layer.0/attention/output/dense/MatMul",
+      "/encoder/layer.0/intermediate/dense/MatMul",
+      "/encoder/layer.0/output/dense/MatMul",
+      "/encoder/layer.1/attention/self/query/MatMul",
+      "/encoder/layer.1/attention/self/key/MatMul",
+      "/encoder/layer.1/attention/self/value/MatMul",
+      "/encoder/layer.1/attention/output/dense/MatMul",
+      "/encoder/layer.1/intermediate/dense/MatMul",
+      "/encoder/layer.1/output/dense/MatMul",
+      "/encoder/layer.2/attention/self/query/MatMul",
+      "/encoder/layer.2/attention/self/key/MatMul",
+      "/encoder/layer.2/attention/self/value/MatMul",
+      "/encoder/layer.2/attention/output/dense/MatMul",
+      "/encoder/layer.2/intermediate/dense/MatMul",
+      "/encoder/layer.2/output/dense/MatMul",
+      "/encoder/layer.3/attention/self/query/MatMul",
+      "/encoder/layer.3/attention/self/key/MatMul",
+      "/encoder/layer.3/attention/self/value/MatMul",
+      "/encoder/layer.3/attention/output/dense/MatMul",
+      "/encoder/layer.3/intermediate/dense/MatMul",
+      "/encoder/layer.3/output/dense/MatMul"
+    ]
+  }
+}

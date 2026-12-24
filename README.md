@@ -1,5 +1,45 @@
 # TurnBench
 
+## 从合批分歧追到 ONNX 算子
+
+**[打开量化节点报告](graph.html)** · [探针输出](probe.json) · [逐题和计时数据](graph.json) · [复现实验](quant_graph.py)
+
+在同一台 M1 Pro 上比较 8 种计算图。动态 INT8 模型包含 16 个 DynamicQuantizeLinear 节点和 24 个 MatMulInteger 节点。以“垃圾箱里的文件占着空间导致传不了”为例，保持目标行及输入张量形状不变，将同题八份改为混合八题。首个编码差异出现在第 0 层注意力输出投影之前。该行输入完全相同，量化比例从 0.02418 变到 0.02554，零点从 141 变到 135。反量化后的目标行平均绝对差约 0.00808。仅对比整数编码会夸大差异，因此报告同时展示反量化误差。
+
+### 固定参数能否消除分歧
+
+使用 24 条校准问题和 6 篇文档的原始批次，分别记录 16 个节点输入的最小值与最大值，范围包含零。以范围宽度除以 255 得到比例，零点取负下界除以比例后舍入并截断至 0–255。将所有动态节点替换成 QuantizeLinear，让整数矩阵乘法复用固定比例和零点。校准基于原始动态模型，一次完成。后续层输入分布可能变化，超出校准范围时可能饱和。
+
+| 配置 | 合批分歧 / 432 | 单条答对 / 72 | 每批中位 ms | 文件 MiB |
+| --- | ---: | ---: | ---: | ---: |
+| 动态 INT8 | 22 | 53 | 10.62 | 22.81 |
+| 第 1 层保留浮点 | 7 | 53 | 14.42 | 31.80 |
+| 固定参数 INT8 | 0 | 53 | 11.24 | 22.81 |
+| 仅嵌入表量化 | 0 | 51 | 25.79 | 58.78 |
+| FP32 | 0 | 52 | 25.69 | 90.46 |
+
+四种逐层实验每次仅排除第 0、1、2 或 3 层中 6 个带常量权重的矩阵乘法，其余按原动态方案量化。仅嵌入表量化排除全部 24 个。每个配置用自己的模型重建文档向量。不同模型间的预测变化包含索引与查询两端的影响。
+
+每个模型都比较合批与自身单条预测。72 题按原顺序及 5 个固定随机种子重排，每组 8 题，共 432 个位置，重复使用相同问题。每个配置跑 4 个独立进程，预测结果各轮一致。每轮预热后先跑单条再跑合批，计时包括分词、模型和相似度计算，不含排队或加载。报告取每轮 54 批耗时中位数，再跨轮取中位数。中间探针可能影响融合，性能和最终决策均由未插桩的模型测得。
+
+固定参数适用于本实验中重视批次一致性的场景。它相对动态 INT8 改变了 3 条单条预测，尽管单条答对总数相同，合批标签一致数从 324 降到 318。此处没有验证不同领域、长文本或实际用户流量，不宜据此替换生产模型。
+
+### 本地复现
+
+准备下文的 TraceFAQ 权重，进入 TurnBench 目录。模型文件不打包。脚本会覆盖同名实验记录和派生权重，建议在副本运行。报告页可离线直接打开。
+
+```sh
+python -m pip install -r requirements-graph.txt
+python quant_graph.py
+python graph_demo.py
+python graph_demo.py '想把所有资料搬出去' '怎么恢复笔记' '上传暂停了'
+python graph_eval.py
+python graph_report.py
+python -m unittest -q
+```
+
+graph_demo.py 依次显示原长单条、补齐单条、同题重复、混合输入四种结果。不同机器和运行时可能出现其他分歧。回归测试中针对已保存记录的断言仅描述本仓库样本。
+
 ## 同批的其他问题能改变检索结果吗？
 
 [交互式批处理报告](batch.html) · [并发队列](batching.py) · [输入对照实验](isolate.py) · [原始分数](isolation.json)
@@ -27,7 +67,7 @@
 先准备同级 TraceFAQ 权重（见下文）。在 Python 3.12 的 macOS 或 Linux 环境执行以下命令。请在副本中运行，脚本会重建对应结果。
 
 ```sh
-python -m pip install -r requirements-ov.txt
+python -m pip install -r requirements-graph.txt
 python -m unittest -q
 python loadtest.py
 python loadtest.py --precision fp32 --out batch-fp32.json
@@ -89,7 +129,7 @@ Mac M1 Pro，CPU，两个模型常驻。每配置 8 个独立进程，轮换执�
 准备下文的三份模型（含 fp32.onnx），使用 Python 3.12 在 macOS 或 Linux 运行。无需安装完整 TraceFAQ 应用即可回放 capture.json。
 
 ```sh
-python -m pip install -r requirements-ov.txt
+python -m pip install -r requirements-graph.txt
 python compare.py --rounds 8 --out local.json
 python planner.py --input local.json --budget 330 --tolerance 1
 python dashboard.py local.json
