@@ -34,3 +34,12 @@ python public_report.py --source local-results --out local.html
 ```
 
 Select the matching model in public.html and load a local-results JSON. The reference run used an Apple M1 Pro. The [Chinese report](README.md) details workload sizes and limitations. The MNIST run checks 10,000 labeled images, MobileNetV2 uses a single reference tensor, and BGE uses a small synthetic Chinese retrieval suite. These are distinct checks. The repository also includes a [batching investigation](graph.html) for the BGE encoder.
+
+### Verify OpenVINO execution devices
+
+Run `python device_check.py` to probe available devices and save
+`local-results/devices.json`. Use `python device_check.py --device CPU --device GPU.0`
+to require both targets. Missing required devices, unexpected execution devices
+and output differences from ONNX Runtime CPU fail the check. Times are milliseconds
+per batch after three warmups. Supply a trusted single-file ONNX with
+`--model` and matching NPZ with `--sample` to replace the demo.

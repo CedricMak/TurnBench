@@ -1,5 +1,20 @@
 # TurnBench
 
+## 验证 OpenVINO 实际执行设备
+
+安装 requirements-graph.txt 后，在仓库根目录运行以下命令。默认使用随仓库提供的 100 张数字图像，一次推理处理整个批次。
+
+```sh
+python device_check.py
+python device_check.py --device CPU --out local-results/cpu.json
+```
+
+第一条命令写入 local-results/devices.json。自动探测时缺失的设备记为 unavailable。显式指定的设备必须全部通过，否则退出码为 1。可重复传入 --device，多个 GPU 请指定 GPU.0 等完整编号。换模型时同时提供 --model 和 --sample，使用可信的单文件 ONNX 与匹配的 NPZ。
+
+检查编译模型报告的 EXECUTION_DEVICES，若为空或包含其他设备，标记 unverified_placement 并跳过计时。预热 3 次后计时 30 次，单位为毫秒，编译耗时单列。最后一次推理的每个输出都与 ONNX Runtime CPU 对照。形状和类型须一致，整数和布尔值逐项相等，浮点使用 rtol=1e-4、atol=1e-5。该检查只覆盖给定输入。
+
+[本机实测记录](evidence/devices.json) 中 Apple M1 Pro CPU 通过，OpenVINO 未列出 GPU 或 NPU。尚无 Intel 实机结果。
+
 ## 公开预训练模型实测
 
 [打开交互报告](public.html) · [English quickstart](QUICKSTART.md) · [复现脚本](public_bench.py) · [记录目录](evidence)

@@ -17,3 +17,4 @@ jobs:
       - run: python -m unittest -v
       - run: python inspect_model.py demo/digits.onnx --sample demo/digits.npz > smoke.json
       - run: python public_report.py --out smoke.html
+      - run: python device_check.py --device CPU
