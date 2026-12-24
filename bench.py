@@ -35,6 +35,11 @@ def choose(ready, resident, policy, now, load, cost):
     if policy == 'edf':
         return head
     hits = [j for j in ready if j['model'] in resident]
+    if policy == 'window':
+        # Bound the extra wait starting when a different model first becomes ready.
+        if hits and head not in hits and now - head['ready_at'] < sum(load.values()):
+            return min(hits, key=edf)
+        return head
     if policy == 'sticky':
         return min(hits or ready, key=fifo)
     if policy == 'drain':
@@ -80,6 +85,9 @@ class CPU:
 
     def infer(self, job):
         session = self.sessions[job['model']]
+        if 'feed' in job:
+            feed = {k: self.np.asarray(v, dtype=self.np.int64) for k, v in job['feed'].items()}
+            return session.run(job['outputs'], feed)[0]
         row = self.tokenizer.encode(job['text'])
         fields = dict(input_ids=row.ids, attention_mask=row.attention_mask, token_type_ids=row.type_ids)
         feed = {x.name:self.np.array([fields[x.name]],dtype=self.np.int64) for x in session.get_inputs()}
@@ -98,7 +106,7 @@ def validate(jobs):
 
 def replay(jobs, policy, backend, load, cost, reference):
     validate(jobs)
-    pending, completed, events = jobs.copy(), set(), []
+    pending, completed, events = [j.copy() for j in jobs], {}, []
     backend.sessions.clear()
     start = time.perf_counter()
     clock = lambda: (time.perf_counter()-start)*1000
@@ -109,6 +117,8 @@ def replay(jobs, policy, backend, load, cost, reference):
         if not ready:
             time.sleep((min(j['at'] for j in eligible)-now)/1000)
             continue
+        for task in ready:
+            task['ready_at'] = max(task['at'], completed.get(task.get('parent'), 0))
         j = choose(ready, backend.sessions, policy, now, load, cost)
         m = j['model']
         cold = m not in backend.sessions
@@ -121,9 +131,13 @@ def replay(jobs, policy, backend, load, cost, reference):
         events.append(dict(id=j['id'], start=round(begin,3), loaded=round(loaded,3),
                            end=round(end,3), cold=cold, output=output))
         pending.remove(j)
-        completed.add(j['id'])
+        completed[j['id']] = end
     for event in events:
-        backend.np.testing.assert_allclose(event.pop('output'),reference[event['id']],atol=1e-5,rtol=1e-5)
+        output = event.pop('output')
+        if reference is None:
+            event['digest'] = output
+        else:
+            backend.np.testing.assert_allclose(output, reference[event['id']], atol=1e-5, rtol=1e-5)
     by_id = {j['id']:j for j in jobs}
     leaves = set(by_id) - {j['parent'] for j in jobs if 'parent' in j}
     fg = [e['end']-by_id[e['id']]['at'] for e in events if e['id'] in leaves and by_id[e['id']]['fg']]
