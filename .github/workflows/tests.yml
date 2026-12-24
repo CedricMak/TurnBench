@@ -4,7 +4,11 @@ permissions:
   contents: read
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -17,11 +21,58 @@ jobs:
       - run: python -m unittest -v
       - run: python inspect_model.py demo/digits.onnx --sample demo/digits.npz > smoke.json
       - run: python public_report.py --out smoke.html
-      - run: python device_check.py --device CPU
-      - run: python device_report.py evidence/devices.json local-results/devices.json
+      - name: Check both CPU runtimes
+        run: |
+          python - <<'CHECK'
+          import json
+          with open('smoke.json') as f:
+              report = json.load(f)
+          if not report['checks'] or not all(c['match'] for c in report['checks'].values()):
+              raise SystemExit(report)
+          CHECK
+      - run: python device_check.py --device CPU --out local-results/${{ matrix.os }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-raw-${{ matrix.os }}
+          path: local-results/*.json
+          if-no-files-found: error
+
+  compare:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-graph.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cpu-raw-*
+          merge-multiple: true
+          path: local-results
+      - name: Compare runners from this commit
+        working-directory: local-results
+        run: |
+          python ../device_report.py ubuntu-latest.json macos-15.json --out devices.html
+          echo "$GITHUB_SHA" > commit.txt
+          python - <<'SUMMARY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          print("### CPU latency per batch of 100 images (ms)")
+          print("| OS | CPU | P50 | P95 |")
+          print("|---|---|---:|---:|")
+          for path in ('ubuntu-latest.json', 'macos-15.json'):
+              data = json.loads(Path(path).read_text())
+              cpu, = data['results']
+              if cpu['status'] != 'pass' or cpu['target'] != 'CPU':
+                  raise SystemExit('Missing passing CPU result')
+              print(f"| {data['system']} | {cpu['device']} | {cpu['p50_ms']:.5f} | {cpu['p95_ms']:.5f} |")
+          print("\nShared runners vary in hardware and load. Timings are descriptive only.")
+          SUMMARY
       - uses: actions/upload-artifact@v4
         with:
           name: cpu-device-report
-          path: |
-            local-results/devices.json
-            local-results/devices.html
+          path: local-results/
+          if-no-files-found: error

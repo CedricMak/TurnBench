@@ -29,7 +29,11 @@ python device_check.py --device CPU --out local-results/cpu.json
 python device_report.py evidence/devices.json local-results/devices.json
 ```
 
-程序核对模型和输入文件的 SHA-256、输入形状、预热和计时次数。相同张量重新打包后文件哈希也可能改变，请复制同一份 NPZ。表格从原始计时重新计算分位数，以第一条通过的记录为基准。未通过的设备保留状态，不参与速度比较。GitHub Actions 成功运行后可下载 cpu-device-report，其中包含运行器的 JSON 和对比页面。
+程序核对模型和输入文件的 SHA-256、输入形状、预热和计时次数。相同张量重新打包后文件哈希也可能改变，请复制同一份 NPZ。表格从原始计时重新计算分位数，以第一条通过的记录为基准。未通过的设备保留状态，不参与速度比较。
+
+### 查看同一次提交的跨平台结果
+
+打开 [GitHub Actions](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml)，选择成功运行的记录。摘要列出 Linux 和 macOS 两台运行器的 CPU 型号及整批 100 张图的 P50、P95。下载 cpu-device-report，解压后打开 devices.html。包内还有两份原始 JSON 和 commit.txt。Linux 为计算加速比的基准。托管运行器的硬件和负载会变化，延迟差异不作为通过条件。
 
 ## 公开预训练模型实测
 

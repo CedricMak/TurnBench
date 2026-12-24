@@ -49,5 +49,7 @@ After the default device check, run
 and open `local-results/devices.html`. Append more JSON paths to compare machines.
 Use identical model and sample files, shapes, warmup and repeat counts.
 Speedup is the first passing P95 divided by each passing P95. Runtime versions
-and machine load can affect comparisons. GitHub Actions archives the raw CPU
-result and the HTML comparison as `cpu-device-report`.
+and machine load can affect comparisons. GitHub Actions runs tests on Linux and macOS.
+The run summary shows batch latency for both CPUs. Download `cpu-device-report`
+for both JSON files, the commit SHA and devices.html (Linux baseline).
+Latency differences do not fail the build.
