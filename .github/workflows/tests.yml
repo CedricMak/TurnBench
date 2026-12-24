@@ -18,3 +18,10 @@ jobs:
       - run: python inspect_model.py demo/digits.onnx --sample demo/digits.npz > smoke.json
       - run: python public_report.py --out smoke.html
       - run: python device_check.py --device CPU
+      - run: python device_report.py evidence/devices.json local-results/devices.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-device-report
+          path: |
+            local-results/devices.json
+            local-results/devices.html

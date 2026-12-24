@@ -15,6 +15,16 @@ python device_check.py --device CPU --out local-results/cpu.json
 
 [本机实测记录](evidence/devices.json) 中 Apple M1 Pro CPU 通过，OpenVINO 未列出 GPU 或 NPU。尚无 Intel 实机结果。
 
+### 离线对比两次设备测试
+
+先运行上方的 python device_check.py，再执行以下命令。用浏览器打开 local-results/devices.html 即可查看。可在末尾追加其他机器的 JSON。
+
+```sh
+python device_report.py evidence/devices.json local-results/devices.json
+```
+
+程序核对模型和输入文件的 SHA-256、输入形状、预热和计时次数。相同张量重新打包后文件哈希也可能改变，请复制同一份 NPZ。表格从原始计时重新计算分位数，以第一条通过的记录为基准。未通过的设备保留状态，不参与速度比较。GitHub Actions 成功运行后可下载 cpu-device-report，其中包含运行器的 JSON 和对比页面。
+
 ## 公开预训练模型实测
 
 [打开交互报告](public.html) · [English quickstart](QUICKSTART.md) · [复现脚本](public_bench.py) · [记录目录](evidence)

@@ -43,3 +43,11 @@ to require both targets. Missing required devices, unexpected execution devices
 and output differences from ONNX Runtime CPU fail the check. Times are milliseconds
 per batch after three warmups. Supply a trusted single-file ONNX with
 `--model` and matching NPZ with `--sample` to replace the demo.
+
+After the default device check, run
+`python device_report.py evidence/devices.json local-results/devices.json`
+and open `local-results/devices.html`. Append more JSON paths to compare machines.
+Use identical model and sample files, shapes, warmup and repeat counts.
+Speedup is the first passing P95 divided by each passing P95. Runtime versions
+and machine load can affect comparisons. GitHub Actions archives the raw CPU
+result and the HTML comparison as `cpu-device-report`.
