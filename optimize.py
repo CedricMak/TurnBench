@@ -10,6 +10,35 @@ import numpy as np
 from inspect_model import benchmark, inspect, prepare
 
 
+def fold_weight_reshapes(model):
+    """Resolve direct constant Reshape -> MatMul/Gemm weights only."""
+    from onnx import numpy_helper, checker
+    g=model.graph
+    # An initializer also listed as graph input can be overridden by the caller.
+    dynamic={x.name for x in g.input}
+    constants={t.name:t for t in g.initializer if t.name not in dynamic}
+    weights={n.input[1] for n in g.node if n.op_type in ('MatMul','Gemm')
+             and n.domain in ('','ai.onnx') and len(n.input)>=2}
+    folded=[]
+    for node in list(g.node):
+        if (node.op_type!='Reshape' or node.domain not in ('','ai.onnx')
+                or len(node.input)!=2 or node.output[0] not in weights
+                or any(name not in constants for name in node.input)):
+            continue
+        value,shape=(numpy_helper.to_array(constants[k]) for k in node.input)
+        if shape.ndim!=1 or shape.dtype!=np.int64:
+            continue
+        allow_zero=any(a.name=='allowzero' and a.i for a in node.attribute)
+        dims=[int(d) if d or allow_zero else value.shape[i] for i,d in enumerate(shape)]
+        result=numpy_helper.from_array(value.reshape(dims),node.output[0])
+        g.initializer.append(result)
+        folded.append(node.output[0])
+        g.node.remove(node)
+    if folded:
+        checker.check_model(model)
+    return folded
+
+
 def convert(path, dest):
     from onnxruntime.quantization import QuantType, quantize_dynamic
     spec=inspect(path)
@@ -20,9 +49,13 @@ def convert(path, dest):
         raise ValueError('此版本仅对含常量权重的 MatMul 或可转换的 Gemm 做动态量化')
     if dest.exists():
         raise FileExistsError('目标已存在，请另选文件名')
-    quantize_dynamic(str(path),str(dest),op_types_to_quantize=['MatMul','Gemm'],
+    import onnx
+    model=onnx.load(path,load_external_data=False)
+    folded=fold_weight_reshapes(model)
+    quantize_dynamic(model if folded else str(path),str(dest),op_types_to_quantize=['MatMul','Gemm'],
                      weight_type=QuantType.QInt8,extra_options={'MatMulConstBOnly':True})
     quant=inspect(dest)
+    quant["folded_weights"]=folded
     if not quant['operators'].get('MatMulInteger'):
         raise ValueError('没有可量化的常量矩阵乘法，建议保留原模型')
     if spec['inputs']!=quant['inputs'] or spec['outputs']!=quant['outputs']:

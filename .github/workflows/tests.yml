@@ -1,0 +1,19 @@
+name: CPU smoke tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'requirements*.txt'
+      - run: python -m pip install -r requirements-graph.txt
+      - run: python -m unittest -v
+      - run: python inspect_model.py demo/digits.onnx --sample demo/digits.npz > smoke.json
+      - run: python public_report.py --out smoke.html

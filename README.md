@@ -1,5 +1,33 @@
 # TurnBench
 
+## 公开预训练模型实测
+
+[打开交互报告](public.html) · [English quickstart](QUICKSTART.md) · [复现脚本](public_bench.py) · [记录目录](evidence)
+
+下载仓库后直接用浏览器打开 public.html，切换模型可展开每轮 P95，导入另一台设备生成的同模型 JSON 可并排比较。首次基准在 Apple M1 Pro、macOS、Python 3.12、ONNX Runtime 1.32.0 和 OpenVINO 2026.5.1 上运行。两种后端均使用 CPU。本次仅量化兼容的常量矩阵乘法，卷积保持原样。
+
+| 模型 | 任务结果（原始 → 候选） | 样本与限制 |
+|---|---|---|
+| [MNIST 12](https://huggingface.co/onnxmodelzoo/mnist-12) | 两后端均为 9890 → 9891 | 10,000 张测试图，改对 2 张、改错 1 张，差距很小 |
+| [MobileNetV2 12](https://github.com/onnx/models/tree/c5cae0f1942c8d7727372c7b1f6b485aa39e4421/validated/vision/classification/mobilenet) | 两后端首选类别均为 632 → 632 | 只核对模型包自带的一组参考张量，不评估分类准确率 |
+| [BGE small zh v1.5](https://huggingface.co/Xenova/bge-small-zh-v1.5) | 两后端检索答对 52 → 54 | 自拟 72 题，6 篇文档，按原顺序每批 8 条，0.60 阈值，正确拒绝也算答对 |
+
+BGE 的 24 条问题整批 P95 中位数在 ONNX Runtime 上从 89.27 ms 变为 31.88 ms，在 OpenVINO 上从 67.57 ms 变为 248.29 ms。该候选只转换矩阵乘法，保留原始嵌入表，区别于后文另行生成的 INT8 文件。两个后端都超出了默认的 2% 数值误差限制。报告中任务指标与单批性能分别测量，不能把延迟变化直接换算成用户收益。
+
+MNIST 的权重先经过 Reshape，转换前将不可覆盖的常量权重和形状提前求值。两后端分别对全部测试图验证原图与仅改写形状的图，最大绝对差均为 0。之后再量化分类层并核对预测。视觉模型的计时使用模型包自带的单组参考张量。MNIST 准确率另用黑底白字的原始测试图，像素除以 255，逐张运行。结果索引从 0 开始。
+
+### 在另一台机器复现
+
+项目根目录，Python 3.12，macOS 或 Linux。首次运行从 GitHub、Google 存储和 Hugging Face 下载模型、分词器和 MNIST 测试数据，按脚本中固定的 SHA-256 核对，存入 .models 供后续离线使用。归档仅包含代码和测量结果，外部模型与数据按各自许可使用。只跑单一模型可加 --model mnist-12、--model mobilenetv2-12 或 --model bge。
+
+```sh
+python -m pip install -r requirements-graph.txt
+python public_bench.py
+python public_report.py --source local-results --out local.html
+```
+
+如已通过其他途径取得相同文件，按 public_bench.py 中 FILES 的键名放入 .models 即可。生成完整页面需要三个 JSON，单个文件也能直接导入 public.html。不同模型哈希或输入不会被合并。性能记录来自短时实验，跨机器比较前还应确认处理器型号、供电状态和后台负载。
+
 ## 这个模型值得量化吗？
 
 打开工作台后点击“评估 INT8 量化”，可直接试用内置数字模型。换用自己的模型时，建议提供包含代表性输入的 NPZ。若输出是二维分类分数，选中对应的输出名可检查每一行最高分的类别。默认不推断外部模型的输出语义。
