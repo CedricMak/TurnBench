@@ -1,5 +1,11 @@
 # TurnBench
 
+[![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [MIT License](LICENSE)
+
+TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime 和 OpenVINO，检查动态 INT8 量化后的输出变化、延迟和内存占用。
+
+[快速上手](QUICKSTART.md) · [工作台预览](demo/quant.png)
+
 ## 验证 OpenVINO 实际执行设备
 
 安装 requirements-graph.txt 后，在仓库根目录运行以下命令。默认使用随仓库提供的 100 张数字图像，一次推理处理整个批次。
