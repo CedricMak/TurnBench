@@ -1,0 +1,270 @@
+{
+  "initial": 0.0004944338579662144,
+  "final": 0.00024965248303487897,
+  "steps": [
+    {
+      "node": "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.0004944338579662144,
+        0.00039727534749545157,
+        0.0004971813759766519,
+        0.0004679242556449026,
+        0.0004899502964690328
+      ],
+      "factor": 0.9
+    },
+    {
+      "node": "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear",
+      "losses": [
+        0.00039727534749545157,
+        0.0004949270514771342,
+        0.0004289747157599777,
+        0.0004542255192063749,
+        0.00045240524923428893
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00039727534749545157,
+        0.00041724604670889676,
+        0.0004781047464348376,
+        0.0004797290312126279,
+        0.0005125048919580877
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00039727534749545157,
+        0.000395559094613418,
+        0.00042104467866010964,
+        0.00047720730071887374,
+        0.0004748587089125067
+      ],
+      "factor": 0.9
+    },
+    {
+      "node": "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.000395559094613418,
+        0.00038430688437074423,
+        0.00039464657311327755,
+        0.0003974694409407675,
+        0.0004515085893217474
+      ],
+      "factor": 0.9
+    },
+    {
+      "node": "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear",
+      "losses": [
+        0.00038430688437074423,
+        0.0004233936488162726,
+        0.00040164616075344384,
+        0.00034701902768574655,
+        0.00039066909812390804
+      ],
+      "factor": 1.05
+    },
+    {
+      "node": "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.0004325893532950431,
+        0.00043136064778082073,
+        0.0003673346946015954,
+        0.0004520585061982274
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.0003641820512712002,
+        0.00037171479198150337,
+        0.0004341524327173829,
+        0.00039206104702316225
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.0004296809493098408,
+        0.0004543459217529744,
+        0.00040255466592498124,
+        0.0003874699177686125
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.00035568131715990603,
+        0.000408468913519755,
+        0.00037950690602883697,
+        0.00036630514659918845
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.0006063334294594824,
+        0.00042495879461057484,
+        0.0003571532724890858,
+        0.00041108703589998186
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.00041196009260602295,
+        0.0003710101009346545,
+        0.00040466876816935837,
+        0.00039787712739780545
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.00034701902768574655,
+        0.0002990638604387641,
+        0.0003477575955912471,
+        0.00033811075263656676,
+        0.00035828383988700807
+      ],
+      "factor": 0.9
+    },
+    {
+      "node": "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear",
+      "losses": [
+        0.0002990638604387641,
+        0.00030153794796206057,
+        0.00030342358513735235,
+        0.00030974356923252344,
+        0.00030991280800662935
+      ],
+      "factor": 1.0
+    },
+    {
+      "node": "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear",
+      "losses": [
+        0.0002990638604387641,
+        0.0005383181269280612,
+        0.00033189155510626733,
+        0.0003084862546529621,
+        0.0002965700114145875
+      ],
+      "factor": 1.1
+    },
+    {
+      "node": "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear",
+      "losses": [
+        0.0002965700114145875,
+        0.0006066981586627662,
+        0.00040417039417661726,
+        0.00024965248303487897,
+        0.00031951081473380327
+      ],
+      "factor": 1.05
+    }
+  ],
+  "factors": [
+    1.0,
+    0.9,
+    0.95,
+    1.05,
+    1.1
+  ],
+  "params": {
+    "/embeddings/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.048925943300127984,
+      93
+    ],
+    "/encoder/layer.0/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.026092728599905968,
+      132
+    ],
+    "/encoder/layer.0/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.17419320344924927,
+      60
+    ],
+    "/encoder/layer.0/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.024806366488337516,
+      6
+    ],
+    "/encoder/layer.0/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.05426110178232193,
+      87
+    ],
+    "/encoder/layer.1/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.023291994631290436,
+      126
+    ],
+    "/encoder/layer.1/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.20460279285907745,
+      131
+    ],
+    "/encoder/layer.1/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.0702369287610054,
+      2
+    ],
+    "/encoder/layer.1/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.09265236556529999,
+      160
+    ],
+    "/encoder/layer.2/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.021385440602898598,
+      133
+    ],
+    "/encoder/layer.2/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.1653696894645691,
+      187
+    ],
+    "/encoder/layer.2/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.030174952000379562,
+      6
+    ],
+    "/encoder/layer.2/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.15466319918632507,
+      108
+    ],
+    "/encoder/layer.3/attention/self/Reshape_3_output_0_QuantizeLinear": [
+      0.01766997016966343,
+      133
+    ],
+    "/encoder/layer.3/attention/output/LayerNorm/Add_1_output_0_QuantizeLinear": [
+      0.11248255074024201,
+      30
+    ],
+    "/encoder/layer.3/intermediate/intermediate_act_fn/Mul_1_output_0_QuantizeLinear": [
+      0.019382417108863594,
+      9
+    ]
+  },
+  "thresholds": {
+    "fp32": 0.57,
+    "fixed": 0.58,
+    "tuned": 0.58
+  },
+  "hashes": {
+    "fp32.onnx": "69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a",
+    "int8.onnx": "5f994d88aa50acc6218552cef84e8774e1a5991e1cb286a46af064ed491863f8",
+    "tokenizer.json": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26",
+    "fixed.onnx": "580a043a73f69c524789f100ebfec69c7e8e8ff3d62f28b5d2efdb6358d705ff",
+    "tuned.onnx": "1be9f6feb8ff5df60710cfaec87db63ea19a21a535c514629d10fadabfaef628",
+    "capture.json": "e33cb0c159eec6ac3b16f41ff680f3f83221f3943bc9de5faca89470d7f4ff3d",
+    "probe.json": "9ba25b5424acf32ae893bc3a981ef922e7c9890c5334e0c8294f08c3ca31c7e6",
+    "retrieval.tsv": "a0c4c310ecb7caf3a4de4f098d7d7c4445efe16cd84bdc1600a2e2dfd0bbb634"
+  }
+}
