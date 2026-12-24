@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ ! -e .venv ]; then
+    "${PYTHON:-python3.12}" -m venv .venv
+fi
+if ! .venv/bin/python -c 'import sys; sys.exit(sys.version_info[:2] != (3, 12) or sys.prefix == sys.base_prefix)'; then
+    echo 'Expected a Python 3.12 virtual environment at .venv. Use a fresh project directory.' >&2
+    exit 1
+fi
+.venv/bin/python -m pip install -r requirements-graph.txt
+.venv/bin/python -m pip check
+.venv/bin/python device_check.py --device CPU --out local-results/setup-cpu.json
+echo 'CPU check passed. Launch with .venv/bin/python studio.py'

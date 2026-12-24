@@ -9,7 +9,7 @@ Test whether dynamic INT8 conversion changes the decisions made by an ONNX model
 Use Python 3.12 on macOS or Linux. Run from the repository root.
 
 ```sh
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-graph.txt
 python -m unittest -q
@@ -33,7 +33,7 @@ python public_bench.py
 python public_report.py --source local-results --out local.html
 ```
 
-Select the matching model in public.html and load a local-results JSON. The reference run used an Apple M1 Pro. The [Chinese report](README.md) details workload sizes and limitations. The MNIST run checks 10,000 labeled images, MobileNetV2 uses a single reference tensor, and BGE uses a small synthetic Chinese retrieval suite. These are distinct checks. The repository also includes a [batching investigation](graph.html) for the BGE encoder.
+Select the matching model in public.html and load a local-results JSON. The reference run used an Apple M1 Pro. The [Chinese report](README.zh-CN.md) details workload sizes and limitations. The MNIST run checks 10,000 labeled images, MobileNetV2 uses a single reference tensor, and BGE uses a small synthetic Chinese retrieval suite. These are distinct checks. The repository also includes a [batching investigation](graph.html) for the BGE encoder.
 
 ### Verify OpenVINO execution devices
 
