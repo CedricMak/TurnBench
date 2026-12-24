@@ -1,0 +1,80 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>TurnBench · ONNX 工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172c3b;font:15px/1.6 system-ui}main,header{max-width:1110px;margin:auto;padding:20px}nav{background:#112c39;color:white}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header strong{font-size:22px}header span{color:#99e5d9;font-size:13px}h1{font-size:clamp(25px,4vw,36px);margin:14px 0 0}h2{font-size:18px;margin:0 0 12px}p{margin:4px 0 16px}.cols{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px}section{background:white;padding:22px;border-radius:14px;border:1px solid #dce3e7;margin-bottom:14px}button{border:1px solid #bed0d6;background:white;color:#143746;font:inherit;border-radius:8px;padding:8px 14px;cursor:pointer}button.go{background:#066e65;color:white;border-color:#066e65;width:100%;font-weight:650}button:disabled{opacity:.45;cursor:wait}input,textarea{min-width:0;display:block;font:inherit;padding:8px;width:100%;margin:6px 0 14px;border:1px solid #ccd8dd;border-radius:7px}textarea{font:14px/1.5 monospace;resize:vertical}small,footer,.muted{color:#506575;font-size:13px}#status{margin:14px 0 0;overflow-wrap:anywhere}#status.bad{color:#a03921}#status.good{color:#067568}label{font-weight:600}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}td,th{padding:10px 6px;border-bottom:1px solid #e4ebee}th{font-size:13px;color:#526575}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}#meta{overflow-wrap:anywhere}.tag{display:inline-block;background:#e8f4f1;color:#0c665c;padding:3px 9px;border-radius:5px;margin:4px 5px 3px 0;font-size:13px}.bar{background:#139182;height:8px;border-radius:4px;margin-top:3px}#verdict{padding:14px;background:#eef3f8;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}#checks{overflow-wrap:anywhere}#save{padding:6px 12px}#meta p{margin:9px 0}footer{margin-bottom:18px}#model{font-size:13px}#sample{font-size:13px}@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr);gap:0}main{padding:12px}section{padding:16px}}
+</style>
+<nav><header><strong>◩ TurnBench</strong><span>●　本机 CPU　 /　 ONNX Runtime × OpenVINO</span></header></nav>
+<main><h1>模型推理工作台</h1><p class=muted>检查模型输入，用同一组张量测量两种后端，并逐个核对输出。</p>
+<div class=cols><div><section><h2>01　选择模型</h2>
+<label>ONNX 单文件<input type=file id=model accept=".onnx"></label>
+<label>输入样本 · 可选<input type=file id=sample accept=".npz"></label>
+<small>NPZ 中的键名与数据类型需匹配模型。无样本时使用合成输入，名称含 mask 的张量填 1，其余填 0。</small>
+<div id=shapeBox hidden><label>输入形状 JSON<textarea id=shapes rows=5></textarea></label><small>动态维度需填写正整数。相同符号需保持一致。</small></div>
+<p id=source></p><button class=go id=run>运行双后端测试</button>
+<p role=status id=status></p></section>
+<section><h2>内置示例</h2><p>七段数字识别 · 100 张合成图像，输出类别分数和数字编号。</p><button id=demo>重新载入示例</button></section>
+</div><div><section><h2>02　计算图</h2><div id=meta>正在读取示例…</div></section>
+<section><div class=row><h2>03　推理对比</h2><button hidden id=save>下载 JSON</button></div>
+<div id=verdict>选择运行后，每个后端预热 3 次，独立计时 30 次。</div>
+<div class=scroll><table><thead><tr><th>后端</th><th>加载 ms</th><th>P50 ms</th><th>P95 ms</th><th>峰值 MiB</th></tr></thead><tbody id=stats></tbody></table></div>
+<div id=checks></div><p class=muted>每个后端使用独立进程，算子内 2 线程。加载含运行库导入与模型编译。耗时是整批的前向调用，峰值是进程历史 RSS。</p></section></div></div>
+<footer>仅运行可信模型。服务监听本机回环地址，临时文件随请求清理。只支持单文件 ONNX 和数值张量，每个文件最多 256 MiB。模型与样本不会发到外部服务。</footer></main>
+<script>
+const $=id=>document.getElementById(id)
+let example=true,result=null,valid=false
+const text=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+function reset(){result=null;$('save').hidden=true;$('stats').replaceChildren();$('checks').replaceChildren();$('verdict').textContent='每个后端预热 3 次，独立计时 30 次。'}
+function show(spec){
+ const el=$('meta');el.replaceChildren()
+ const forms={}
+ text(el,'b','ONNX · opset '+spec.opset.join(', ')+'　'+(spec.bytes/1024).toFixed(1)+' KiB')
+ for(const [k,v] of Object.entries(spec.inputs)){
+ text(el,'p',k+'　'+v.dtype+'　['+v.shape.map(d=>d??'?').join(', ')+']')
+ forms[k]=v.shape.map(d=>typeof d==='number'?d:1)}
+ text(el,'p','输出　'+spec.outputs.join(' · '))
+ for(const [k,v] of Object.entries(spec.operators))text(el,'span',k+' × '+v).className='tag'
+ $('shapes').value=JSON.stringify(forms,null,2)
+ $('shapeBox').hidden=example||!!$('sample').files[0]
+}
+function display(r){
+ const engines={ort:'ONNX Runtime',ov:'OpenVINO'},checks=Object.entries(r.checks)
+ const available=Object.values(r.backend).filter(v=>!v.error)
+ for(const [k,v] of Object.entries(r.backend)){
+ if(v.error){text($('checks'),'p',engines[k]+' · '+v.error);continue}
+ const tr=$('stats').insertRow()
+ for(const s of [engines[k],v.load.toFixed(1),v.median.toFixed(4),v.p95.toFixed(4),v.peak.toFixed(1)])tr.insertCell().textContent=s
+ const bar=text(tr.cells[3],'div','');bar.className='bar';bar.style.width=100*v.p95/Math.max(...available.map(x=>x.p95))+'%'
+ }
+ const ok=checks.length&&checks.every(([k,v])=>v.match)
+ $('verdict').textContent=!checks.length?'双后端未全部完成，无法核对输出。':!ok?'输出有差异，请先检查下方明细。':'本批输出通过核对。'+(r.backend.ort.p95===r.backend.ov.p95?'两者 P95 相同。':(r.backend.ort.p95<r.backend.ov.p95?engines.ort:engines.ov)+' 本轮 P95 更低。')
+ text($('checks'),'p',(r.sample?'NPZ 样本':'合成输入')+'　'+JSON.stringify(r.actual))
+ for(const [k,v] of checks)text($('checks'),'p',(v.match?'✓ ':'△ ')+k+' · '+v.dtype+' ['+v.shape+']　'+('max_abs' in v?'最大绝对差 '+v.max_abs.toExponential(2):'different' in v?'不同元素 '+v.different:'形状或类型不匹配'))
+ text($('checks'),'small','最后一次推理对照 ORT。浮点按 rtol 1e-4、atol 1e-5 核对，整数逐项相等。仅代表当前输入。')
+ $('save').hidden=false
+}
+async function request(run){
+ reset();if(!run){valid=false;$('meta').textContent='读取中…';$('shapeBox').hidden=true}
+ const controls=['run','model','sample','demo','shapes']
+ controls.forEach(k=>$(k).disabled=true)
+ const msg=$('status');msg.className='';msg.textContent=run?'正在启动测试进程…':'检查模型中…'
+ try{
+ const model=$('model').files[0],sample=$('sample').files[0]
+ if(!example&&!model)throw Error('请选择模型')
+ const files=example?[]:[model,...(run&&sample?[sample]:[])]
+ if(files.some(f=>f.size>256*1024**2))throw Error('文件超过 256 MiB')
+ const shapes=run&&!example&&!sample?JSON.stringify(JSON.parse($('shapes').value)).replace(/[^ -~]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')):'{}'
+ const res=await fetch(run?'/run':'/inspect',{method:'POST',headers:{'X-TurnBench':'__TOKEN__','X-Model-Bytes':example?0:model.size,'X-Demo':+example,'X-Shapes':shapes},body:new Blob(files)})
+ const d=await res.json();if(!res.ok)throw Error(d.error)
+ if(run){result=d;display(d)}else{show(d);valid=true}
+ msg.className='good';msg.textContent=run?'测量结束，结果可下载。':'已读取模型。'
+ }catch(e){msg.className='bad';msg.textContent=e.message;if(!run)$('meta').textContent='无法读取模型。'}
+ finally{controls.forEach(k=>$(k).disabled=false);$('run').disabled=!valid}
+}
+function demo(){example=true;$('source').textContent='当前使用内置模型和样本';$('model').value='';$('sample').value='';request(false)}
+$('model').onchange=()=>{example=false;$('sample').value='';$('source').textContent='当前使用本机文件';request(false)}
+$('sample').onchange=()=>{if(example){$('sample').value='';$('status').textContent='请先选择外部模型。';return}reset();$('shapeBox').hidden=!!$('sample').files[0]}
+$('shapes').oninput=reset
+$('run').onclick=()=>request(true);$('demo').onclick=demo
+$('save').onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));link.download='turnbench-result.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)}
+demo()
+</script></html>

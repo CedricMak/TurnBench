@@ -1,5 +1,38 @@
 # TurnBench
 
+## 本地 ONNX 工作台
+
+导入自己的 ONNX 文件与可选 NPZ 输入，在 ONNX Runtime 和 OpenVINO CPU 上测量加载、预热后延迟和进程峰值 RSS，逐个检查输出。内置示例不依赖 TraceFAQ。
+
+![本地推理对比截图](demo/studio.png)
+
+在 macOS 或 Linux 使用 Python 3.12，在仓库目录执行以下命令。浏览器会打开随机端口的本地页面。只想使用命令行时可跳过 studio.py。
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-graph.txt
+python studio.py
+```
+
+点击“运行双后端测试”体验内置示例。页面绑定 127.0.0.1，请只提交可信文件。文件发给本机 Python 进程，随请求结束清理临时目录。子进程提供测量隔离，无法阻止恶意模型消耗资源。按 Ctrl+C 停止。下载结果包含模型哈希、输入形状、输出名、运行库版本、每轮耗时和差异摘要，不包含输入张量。分享前请检查可能含路径的错误消息。
+
+### 用自己的模型
+
+- 选择单文件 ONNX（每个文件至多 256 MiB，不支持外置权重）。输入需为已知秩的数值或布尔张量，输出需为有限数值或布尔张量。算子和数据类型同时受两种运行库约束。一个引擎失败时保留另一个的结果。
+- 推荐用 NumPy 按输入名保存预处理后的样本，例如 `np.savez("input.npz", pixels=x.astype("float32"))`。NPZ 文件名、后缀可自定，内部键名、形状和类型必须匹配模型。无样本时需指定正整数形状。默认将动态维度填 1，名称含 mask 的张量填 1，其余填 0。合成输入只能做初步连通性检查。
+- 每个引擎用独立进程，算子内两线程。先运行 ONNX Runtime，再运行 OpenVINO。加载包括后端导入与编译。预热 3 次后测 30 次整批调用，P95 含 Python 包装开销，RSS 包括解释器和运行库。最后一轮按输出名核对，浮点以 ORT 为参考，rtol 0.0001、atol 0.00001，整数和布尔值精确匹配。单批一致无法证明其他输入或业务标签正确。
+- 工作台提供通用前向对照。下文的量化改写和检索评测仍面向配套文本编码器。
+
+```sh
+python inspect_model.py demo/digits.onnx --inspect
+python inspect_model.py demo/digits.onnx --sample demo/digits.npz > result.json
+python inspect_model.py demo/digits.onnx --shapes '{"pixels":[8,1,11,8]}'
+python -m unittest test_studio -v
+```
+
+[示例生成脚本](demo_model.py) 用 2,000 张合成七段数字图像拟合岭回归分类器，100 张另行生成的图像作为测试输入。输入为 N × 1 × 11 × 8 的 float32 图像，输出为浮点分数与整数类别。在本机两种后端都答对 94 张，预测类别逐项一致。[查看一次运行记录](demo/result.json)。可用 `python demo_model.py` 重建文件。
+
 TurnBench 在本地回放中文检索请求，检查量化、合批和模型调度是否改变应用行为。下载后直接打开 HTML，阅读报告无需安装模型。
 
 [逐题回归检查](recovery.html) · [算子探针](graph.html) · [并发队列](batch.html) · [后端选型](comparison.html) · [Agent 轨迹](agent.html)
