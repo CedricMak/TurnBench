@@ -73,3 +73,27 @@ The BGE wrapper uses a fresh output directory and stages models in temporary sto
 In the [recorded run](evidence/bge-channel.json), 17 of 27 plans passed output screening on each runtime. OpenVINO had no qualifying speedup. On ONNX Runtime, mix-13-0-3 lowered validation P95 from 80.07 to 75.31 ms and from 78.82 to 71.25 ms with 1.93% drift. At batch size 8 it lost one correct answer (52 to 51) and exceeded 2% drift in one batch. The backup mix-1-13-0 kept drift within tolerance, but lost one answer at batch size 24 and missed the second timing threshold. Its first timing baseline had a large outlier. These are exploratory results using previously examined questions. The backup rule was introduced after observing the initial failure.
 
 Read `selected` as the preliminary choice and `recommendation` as the result after the BGE checks. Only approved files appear under approved/ or approved-backup/. Neither runtime earned an export in this run.
+
+## Separating query and index error
+
+On the same M1 Pro, [four combinations of query and index precision](evidence/bge-cross.json) reproduce the original retrieval results before changing either side. Query 30 (zero-based 29) asks about restoring a deleted article. The correct document initially scores 0.60148 against a 0.60 cutoff. With 24 queries per batch, mix-13-0-3 lowers the score to 0.59990 even with the original index. For mix-1-13-0 the mixed query and original index score 0.60066, while converting both sides scores 0.59981. The latter plan can recover this answer by reusing the FP32 index.
+
+[Fixed-index replay](evidence/bge-fixed-index.json) tested ten mixed query encoders against the original six-document index. Seven passed the drift and no-lost-answer rules at all three batch sizes. Only mix-1-13-0 passed both initial latency rounds. Its second reference P95 spiked to 163 ms, so we also ran a [paired confirmation](evidence/bge-paired.json) with alternating order. Each of five blocks contains 30 calls per model, cycling through three pre-tokenized batches of 24. Timing includes model inference, CLS normalization, similarity and thresholding. It excludes tokenization and building the index.
+
+| Block | Original P95 (ms) | Mixed P95 (ms) | Lower P50 and at least 5% lower P95 |
+|---|---:|---:|---|
+| 1 | 78.23 | 73.55 | Yes |
+| 2 | 78.23 | 73.07 | Yes |
+| 3 | 92.24 | 83.64 | Yes |
+| 4 | 92.35 | 88.30 | No |
+| 5 | 86.88 | 81.21 | Yes |
+
+The median of block P95s fell 6.53%. The candidate missed one block, so it remains experimental. It scored 52/72 at batch 24 and 53/72 at batches 8 and 1, compared with 52/72 for the original at each size. No previously correct answer was lost. These queries informed the design and selection. Results do not establish generalization.
+
+```sh
+.venv/bin/python bge_cross.py > cross.json
+.venv/bin/python bge_fixed_index.py > fixed-index.json
+.venv/bin/python bge_fixed_index.py --confirm mix-1-13-0 > paired.json
+```
+
+Use the pinned dependencies. Cross-checking requires byte-identical candidate files and matching predictions. The fixed-index scripts use only ONNX Runtime CPU and do not export models.
