@@ -1,5 +1,7 @@
 # TurnBench
 
+[Queueing and load-aware CPU replay](T2_LOAD.md) · Compare latency, throughput, peak RSS and first-hit regressions under changing arrival rates.
+
 [Selective FP32 replay](T2_ADAPTIVE.md) · On 2,048 fresh subset queries, replay matched every FP32 first result and reduced median block P95 by 34.31%. Lower ranks and tensor drift failed the deployment checks.
 
 [Public Chinese retrieval evaluation · 2,048 test queries](T2_RESULTS.md)
