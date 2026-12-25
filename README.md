@@ -1,5 +1,7 @@
 # TurnBench
 
+[Selective FP32 replay](T2_ADAPTIVE.md) · On 2,048 fresh subset queries, replay matched every FP32 first result and reduced median block P95 by 34.31%. Lower ranks and tensor drift failed the deployment checks.
+
 [Public Chinese retrieval evaluation · 2,048 test queries](T2_RESULTS.md)
 
 [![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [中文文档与实验记录](README.zh-CN.md) · [MIT License](LICENSE)

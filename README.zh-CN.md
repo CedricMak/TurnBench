@@ -1,5 +1,7 @@
 # TurnBench
 
+[自适应 FP32 复核实验](T2_ADAPTIVE.md) · 在 2,048 条新查询上，首位文档全部与 FP32 一致，五轮 P95 的中位数降低 34.31%。后续排名和张量误差仍未通过部署检查。
+
 [公开中文检索子集实验 · 2,048 条测试查询](T2_RESULTS.md)
 
 [![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [MIT License](LICENSE)
