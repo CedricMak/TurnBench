@@ -17,8 +17,11 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: 'requirements*.txt'
-      - run: python -m pip install -r requirements-graph.txt
+      - run: python -m pip install -r requirements-graph.txt -r requirements-api.txt
       - run: python -m unittest -v
+      - name: Verify container configuration
+        if: runner.os == 'Linux'
+        run: docker compose config --quiet
       - run: python inspect_model.py demo/digits.onnx --sample demo/digits.npz > smoke.json
       - run: python public_report.py --out smoke.html
       - name: Check both CPU runtimes

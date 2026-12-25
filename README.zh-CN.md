@@ -1,16 +1,18 @@
 # TurnBench
 
-[并发与动态合批实验](T2_LOAD.zh-CN.md) · 比较固定合批、动态合批与按流量切换推理策略的延迟、吞吐和内存开销。
-
-[自适应 FP32 复核实验](T2_ADAPTIVE.md) · 在 2,048 条新查询上，首位文档全部与 FP32 一致，五轮 P95 的中位数降低 34.31%。后续排名和张量误差仍未通过部署检查。
-
-[公开中文检索子集实验 · 2,048 条测试查询](T2_RESULTS.md)
-
 [![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [MIT License](LICENSE)
 
 TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime 和 OpenVINO，检查动态 INT8 量化后的输出变化、延迟和内存占用。
 
 [English](README.md) · [手动安装](QUICKSTART.md) · [工作台预览](demo/quant.png)
+
+## 启动本地检索服务
+
+安装 Python 3.12 和 Docker Compose 后，在项目目录运行 `python3 deploy.py`，打开[本地搜索](http://127.0.0.1:8000/)。首次启动下载模型。使用 `docker compose -p turnbench-local down` 停止服务。
+
+![本地中文检索](demo/retrieval.png)
+
+[中文部署与压测说明](HTTP.zh-CN.md) · [并发与动态合批](T2_LOAD.zh-CN.md) · [自适应复核](T2_ADAPTIVE.md) · [公开检索子集](T2_RESULTS.md)
 
 [逐通道量化与检索复核](DIAGNOSIS.md#per-channel-weight-scales-and-mixed-precision) · [27 组实测数据](evidence/bge-channel.json)
 

@@ -1,14 +1,16 @@
 # TurnBench
 
-[Queueing and load-aware CPU replay](T2_LOAD.md) · Compare latency, throughput, peak RSS and first-hit regressions under changing arrival rates.
-
-[Selective FP32 replay](T2_ADAPTIVE.md) · On 2,048 fresh subset queries, replay matched every FP32 first result and reduced median block P95 by 34.31%. Lower ranks and tensor drift failed the deployment checks.
-
-[Public Chinese retrieval evaluation · 2,048 test queries](T2_RESULTS.md)
-
 [![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [中文文档与实验记录](README.zh-CN.md) · [MIT License](LICENSE)
 
 Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBench runs the same inputs through ONNX Runtime and OpenVINO, measures latency and memory, and shows which outputs changed.
+
+## Run a local retrieval service
+
+With Python 3.12 and Docker Compose, run `python3 deploy.py` and open [local search](http://127.0.0.1:8000/). The first run downloads the model. Try the six-document demo or [bring your own corpus](HTTP.md). Stop with `docker compose -p turnbench-local down`.
+
+![TurnBench local retrieval](demo/retrieval.png)
+
+[HTTP benchmark and deployment](HTTP.md) · [CPU queueing](T2_LOAD.md) · [Selective replay](T2_ADAPTIVE.md) · [Public retrieval subset](T2_RESULTS.md)
 
 [Per-channel search and retrieval checks](DIAGNOSIS.md#per-channel-weight-scales-and-mixed-precision) · [27 plans and raw measurements](evidence/bge-channel.json)
 

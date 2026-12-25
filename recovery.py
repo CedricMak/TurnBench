@@ -6,6 +6,7 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
+from replay_core import encode
 import onnx
 import onnxruntime as ort
 from tokenizers import Tokenizer
@@ -21,13 +22,6 @@ NAMES = ('fp32','fixed','tuned')
 def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()
-
-
-def encode(tok, texts):
-    rows=tok.encode_batch(texts)
-    return {k:np.asarray([getattr(r,attr) for r in rows],dtype=np.int64)
-            for k,attr in [('input_ids','ids'),('attention_mask','attention_mask'),
-                           ('token_type_ids','type_ids')]}
 
 
 class Index:

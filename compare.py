@@ -9,19 +9,12 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
+from replay_core import normalize
 
 from engines import Engine
 from experiment import peak
 
 CONFIGS = ['ort-fp32', 'ort-int8', 'ov-fp32', 'ov-int8']
-
-
-def normalize(matrix):
-    v = matrix[:, 0, :]
-    norms = np.linalg.norm(v, axis=1, keepdims=True)
-    if not np.isfinite(v).all() or np.any(norms == 0):
-        raise ValueError('bad embedding')
-    return v/norms
 
 
 def worker(root, config, turns):

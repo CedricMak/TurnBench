@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurnBench · Retrieval</title>
+<style>
+:root{color-scheme:light;--ink:#15283c;--accent:#006857;--line:#d8e2e6}
+*{box-sizing:border-box}
+body{background:#f5f8f9;color:var(--ink);font:16px/1.6 system-ui,sans-serif;margin:0}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(880px,92vw);margin:auto}
+nav,.row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+nav{padding:18px 0}strong{margin-right:auto;font-size:20px;letter-spacing:-.5px}
+a,#language{color:var(--accent);font-size:14px;text-decoration:none}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}
+button{background:transparent;border:0;padding:0}
+main{padding:6vh 0}h1{font-size:clamp(28px,5vw,42px);line-height:1.15;letter-spacing:-1px;margin:14px 0}
+p{color:#51647a;margin:10px 0 22px}
+form{display:flex;gap:10px;padding:10px;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 16px #15283c08}
+input{flex:1;min-width:0;border:0;background:transparent;padding:9px}
+select{border:none;background:white}
+#send{padding:10px 23px;background:var(--accent);color:white;border-radius:9px;font-weight:600}
+#send:disabled{opacity:.6}#status{color:var(--accent);font:600 13px ui-monospace,monospace}
+#examples{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#examples button{padding:5px 12px;background:#e2efeb;color:var(--accent);font-size:14px;border-radius:20px}
+#info{font-size:14px;margin:28px 0 10px;font-variant-numeric:tabular-nums}
+ol{margin:0;padding:0;border-radius:14px;background:white;overflow:hidden;list-style:none}
+li{display:flex;gap:26px;border-bottom:1px solid var(--line);padding:16px 22px;overflow-wrap:anywhere}
+li:last-child{border:0}li:first-child{background:#e2efeb;color:#005748;font-weight:600}
+small{font:14px ui-monospace,monospace;color:#496076;align-self:center}
+@media(max-width:520px){nav{gap:10px}strong{width:100%}form{gap:5px;padding:7px}#send{padding:10px 13px}input{padding:5px}}
+</style>
+<header><nav><strong>TurnBench</strong><a href="/docs" target="_blank" rel="noopener">API</a><a href="/metrics" target="_blank" rel="noopener">Prometheus</a><button id="language">English</button></nav></header>
+<main><div id="status" role="status">…</div><h1 id="title"></h1><p id="description"></p>
+<form id="form"><input id="query" required maxlength="1024" autocomplete="off" aria-label="Query">
+<select id="k" aria-label="Top k"><option value="1">Top 1</option><option value="3" selected>Top 3</option><option value="5">Top 5</option><option value="10">Top 10</option></select>
+<button id="send" type="submit" disabled></button></form>
+<div id="examples"></div><div id="info" role="status"></div><ol id="results"></ol></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let en=false, health=null, busy=false, result=null, error='';
+const t=(cn,eng)=>en?eng:cn;
+function paint(){
+ document.documentElement.lang=en?'en':'zh-CN';
+ $('title').textContent=t('搜索本地文档','Search local documents');
+ $('description').textContent=t('输入一句话，按相关性查看文档 ID。每次最多编码 64 个词元。','Enter a query to rank document IDs. The encoder reads up to 64 tokens.');
+ $('language').textContent=t('English','中文');
+ $('query').placeholder=t('描述你想查找的内容','Enter a query');
+ $('send').textContent=busy?'…':t('搜索','Search');
+ $('send').disabled=busy||!health;
+ $('status').textContent=health?'● CPU / '+health.mode.toUpperCase()+' / '+health.documents+' '+t('篇文档','documents'):t('正在连接本地服务','Connecting');
+ $('examples').replaceChildren();
+ if(health?.demo) for(const q of ['文档误删了怎么找回？','怎么导出 PDF？','网络断了还能编辑吗？']){
+  const b=document.createElement('button'); b.textContent=q;
+  b.onclick=()=>{if(!busy){$('query').value=q;$('form').requestSubmit()}};$('examples').append(b);
+ }
+ $('info').textContent=error||(!result?'':t('请求耗时 ','Request ')+result.ms+' ms   ·   '+t('批量 ','Batch ')+result.batch+'   ·   '+t('执行路径 ','Path ')+result.path.toUpperCase());
+ $('results').replaceChildren();
+ if(result)result.ids.forEach((id,i)=>{
+  const li=document.createElement('li'),n=document.createElement('small'),txt=document.createElement('span');
+  n.textContent=String(i+1).padStart(2,'0');txt.textContent=id;li.append(n,txt);$('results').append(li);
+ });
+}
+$('language').onclick=()=>{en=!en;paint()};
+$('form').onsubmit=async e=>{
+ e.preventDefault();const query=$('query').value.trim();if(!query||busy||!health)return;
+ busy=true;result=null;error='';paint();const start=performance.now();
+ try{
+  const res=await fetch('/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,k:Number($('k').value)})});
+  if(!res.ok)throw Error('HTTP '+res.status+' · '+(await res.json()).detail);
+  result=await res.json();result.ms=(performance.now()-start).toFixed(1);
+ }catch(err){error=err.message}finally{busy=false;paint()}
+};
+paint();fetch('/health').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(data=>{health=data;paint()}).catch(err=>{error=err.message;paint()});
+</script></html>

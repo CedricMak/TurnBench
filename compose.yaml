@@ -1,0 +1,32 @@
+services:
+  retrieval:
+    build: .
+    image: turnbench-retrieval:local
+    ports:
+      - "127.0.0.1:${TURN_PORT:-8000}:8000"
+    environment:
+      TURN_BUNDLE: /data/bundle
+      TURN_MODE: ${TURN_MODE:-fp}
+      TURN_BATCH: ${TURN_BATCH:-32}
+      TURN_QUEUE: ${TURN_QUEUE:-64}
+      TURN_TIMEOUT_MS: ${TURN_TIMEOUT_MS:-1000}
+    volumes:
+      - models:/data:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+  seed:
+    profiles: ["setup"]
+    image: turnbench-retrieval:local
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - models:/data
+    entrypoint: ["python", "seed_bundle.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  models:

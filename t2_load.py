@@ -1,6 +1,6 @@
 """Open-loop CPU retrieval with a FIFO producer and one inference consumer."""
 import argparse
-from collections import Counter, deque
+from collections import Counter
 import json
 from pathlib import Path
 import platform
@@ -12,6 +12,7 @@ from threading import Thread
 from time import perf_counter, sleep
 
 import numpy as np
+from replay_core import ArrivalPolicy
 import psutil
 from tokenizers import Tokenizer
 
@@ -36,18 +37,6 @@ def take(queue, remaining, fixed):
         except Empty:
             break
     return batch
-
-
-class ArrivalPolicy:
-    """Use only observed arrivals up through the current batch."""
-    def __init__(self):
-        self.recent = deque(maxlen=9)
-
-    def choose(self, times):
-        self.recent.extend(times)
-        if len(self.recent) < 2:
-            return False
-        return self.recent[-1]-self.recent[0] <= .005*(len(self.recent)-1)
 
 
 def schedule(count, rate):

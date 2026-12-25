@@ -7,6 +7,7 @@ import tempfile
 from time import perf_counter
 
 import numpy as np
+from replay_core import gaps, rank, replay
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from tokenizers import Tokenizer
 
@@ -18,33 +19,10 @@ from t2_eval import batches, metrics, output, paired
 from t2_prepare import digest
 
 
-def rank(session, feed, index):
-    tensor = output(session, feed)
-    scores = normalize(tensor) @ index.T
-    order = np.argsort(-scores, axis=1, kind='stable')[:, :10]
-    return tensor, order, scores
-
-
-def gaps(scores, order):
-    best = np.take_along_axis(scores, order[:, :2], axis=1)
-    return best[:, 0]-best[:, 1]
-
-
 def fit(margins, disagreements):
     if not disagreements.any():
         return None
     return min(float(margins[disagreements].max()), float(np.percentile(margins, 20)))
-
-
-def replay(fp, quant, feed, index, threshold):
-    tensor, order, scores = rank(quant, feed, index)
-    mask = np.zeros(len(order), dtype=bool) if threshold is None else gaps(scores, order) <= threshold
-    if mask.any():
-        sub = {key: values[mask] for key, values in feed.items()}
-        revised, ranks, _ = rank(fp, sub, index)
-        tensor[mask] = revised
-        order[mask] = ranks
-    return tensor, order, mask
 
 
 def calibrate(fp, quant, feeds, index):

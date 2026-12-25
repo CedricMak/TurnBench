@@ -8,6 +8,7 @@ import tempfile
 from time import perf_counter
 
 import numpy as np
+from replay_core import output
 from onnxruntime.quantization import quantize_dynamic, QuantType
 from tokenizers import Tokenizer
 
@@ -50,13 +51,6 @@ def paired(a, b):
                     change=float(delta[:, i].mean()), ci95=[float(lo[i]), float(hi[i])],
                     lost=int((delta[:, i] < 0).sum()), gained=int((delta[:, i] > 0).sum()))
             for i, k in enumerate(METRICS)}
-
-
-def output(session, feed):
-    values = session.run(['last_hidden_state'], feed)[0]
-    if not np.isfinite(values).all():
-        raise ValueError('Nonfinite model output')
-    return values
 
 
 def batches(tok, rows):
