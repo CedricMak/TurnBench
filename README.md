@@ -1,5 +1,7 @@
 # TurnBench
 
+[Public Chinese retrieval evaluation · 2,048 test queries](T2_RESULTS.md)
+
 [![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [中文文档与实验记录](README.zh-CN.md) · [MIT License](LICENSE)
 
 Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBench runs the same inputs through ONNX Runtime and OpenVINO, measures latency and memory, and shows which outputs changed.

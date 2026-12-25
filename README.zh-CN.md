@@ -1,5 +1,7 @@
 # TurnBench
 
+[公开中文检索子集实验 · 2,048 条测试查询](T2_RESULTS.md)
+
 [![CPU smoke tests](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml/badge.svg)](https://github.com/CedricMak/TurnBench/actions/workflows/tests.yml) · [MIT License](LICENSE)
 
 TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime 和 OpenVINO，检查动态 INT8 量化后的输出变化、延迟和内存占用。
