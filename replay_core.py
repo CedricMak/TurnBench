@@ -26,10 +26,32 @@ def output(session, feed):
     return values
 
 
-def rank(session, feed, index):
+def stable_topk(scores, k=10):
+    """Match a descending stable sort, including ties across the cutoff."""
+    if scores.ndim != 2 or scores.dtype.kind != 'f' or k < 1 or not scores.shape[1]:
+        raise ValueError('Expected floating point scores and positive k')
+    if not np.isfinite(scores).all():
+        raise ValueError('Nonfinite scores')
+    if scores.shape[1] <= max(128, k+1):
+        return np.argsort(-scores, axis=1, kind='stable')[:, :k]
+
+    # Partition also selects a witness just outside the requested prefix.
+    # No unseen item can tie rank k unless that witness ties it too.
+    candidates = np.argpartition(-scores, k, axis=1)[:, :k+1]
+    values = np.take_along_axis(scores, candidates, axis=1)
+    order = np.lexsort((candidates, -values), axis=1)
+    result = np.take_along_axis(candidates, order[:, :k], axis=1)
+    edge = np.take_along_axis(values, order[:, -2:], axis=1)
+    tied = edge[:, 0] == edge[:, 1]
+    if tied.any():
+        result[tied] = np.argsort(-scores[tied], axis=1, kind='stable')[:, :k]
+    return result
+
+
+def rank(session, feed, index, *, k=10):
     tensor = output(session, feed)
     scores = normalize(tensor) @ index.T
-    order = np.argsort(-scores, axis=1, kind='stable')[:, :10]
+    order = stable_topk(scores, k)
     return tensor, order, scores
 
 

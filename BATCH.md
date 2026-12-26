@@ -41,3 +41,9 @@ An initial attempt stopped on a 1 s FP32 timeout. After adding failure accountin
 退出码 0 表示至少 40 对请求，实际用过 INT8，结束时该批量仍启用，无失败、回退或排序变化，且 P50 降低、P95 至少降低 5%。退出码 1 表示未通过，2 表示配置或运行错误。测试结论不会自动修改服务配置。如需强制使用 FP32，可给单次 /batch 请求添加布尔字段 `force_fp32` 并设为 true。
 
 第一次尝试遇到 FP32 超时。补齐失败统计后，在相同的 1 秒时限下，48 条新编查询重复 12 轮，144 次请求全部成功，576 对结果前三名顺序一致。两种路径首位都答对了 44 条，前三名都命中 47 条。这个结果仅代表六篇示例文档上的一次本地测量。
+
+## Ranking diagnostics / 排名诊断
+
+New reports include `changed_by_rank` for a difference at that exact position and `changed_by_prefix` for any difference up to that position. Both count paired rows including repeats. Route fractions divide by successfully returned candidate-path rows and are null if none returned. `direct_fp_fraction` counts direct FP32 routing, `replay_fraction` counts rows rechecked after INT8, and `fallback_fraction` counts recovery after an error or failed audit. The client records socket timeouts, broken connections and incomplete reads without retrying that request.
+
+新增逐位置变化数和有序前缀变化数，均按两端成功的配对行计数，包含重复轮次。直接走 FP32、INT8 后复核、异常或抽检失败后回退分别统计占比，分母为候选路径成功返回的行数，无返回时为 null。客户端超时、连接中断和未读完整的响应计入失败，该次请求不重试。

@@ -1,7 +1,7 @@
 """Paired localhost benchmark with one or more relevant documents per query. Standard library only."""
 import argparse
 from collections import Counter
-from http.client import HTTPConnection
+from http.client import HTTPConnection, IncompleteRead
 import json
 from pathlib import Path
 from statistics import median
@@ -64,6 +64,7 @@ def compare(conn, rows, size, k, rounds, experimental_t2=False):
     paths, hits, recall = Counter(), Counter(), Counter()
     rr, fractions = Counter(), Counter()
     prefix_changes = [0]*k
+    rank_changes = [0]*k
     failures = []
     changed = set()
     flips = paired = 0
@@ -78,9 +79,15 @@ def compare(conn, rows, size, k, rounds, experimental_t2=False):
                 start = perf_counter()
                 try:
                     batch = request(conn, '/batch', data)['results']
-                except RequestFailure as exc:
-                    failures.append(dict(mode=mode, cycle=cycle, offset=offset, status=str(exc),
-                                         ms=1000*(perf_counter()-start)))
+                except (RequestFailure, TimeoutError, ConnectionError, IncompleteRead) as exc:
+                    elapsed = 1000*(perf_counter()-start)
+                    if isinstance(exc, RequestFailure):
+                        status = str(exc)
+                    else:
+                        status = type(exc).__name__
+                        conn.close()  # Reconnect for the next request, never retry a timed call.
+                    failures.append(dict(mode=mode, cycle=cycle, offset=offset, status=status,
+                                         ms=elapsed))
                     continue
                 times[mode].append(1000*(perf_counter()-start))
                 if len(batch) != size:
@@ -88,7 +95,10 @@ def compare(conn, rows, size, k, rounds, experimental_t2=False):
                 results[mode] = []
                 for (expected, _), item in zip(group, batch):
                     ids = item['ids']
-                    if item['batch'] != size or len(ids) != k or len(set(ids)) != k:
+                    if (item['batch'] != size or not isinstance(ids, list) or len(ids) != k
+                            or not all(isinstance(doc, str) and doc.strip() for doc in ids)
+                            or len(set(ids)) != k
+                            or item['path'] not in ('fp', 'int8', 'replay', 'fallback')):
                         raise ValueError('Unexpected result shape')
                     if mode == 'fp' and item['path'] != 'fp':
                         raise ValueError('FP32 override unavailable')
@@ -107,6 +117,7 @@ def compare(conn, rows, size, k, rounds, experimental_t2=False):
             for j, (a, b) in enumerate(zip(results['fp'], results['auto'])):
                 if a != b:
                     for prefix in range(k):
+                        rank_changes[prefix] += a[prefix] != b[prefix]
                         prefix_changes[prefix] += a[:prefix+1] != b[:prefix+1]
                     changed.add(offset+j)
                     flips += 1
@@ -118,7 +129,13 @@ def compare(conn, rows, size, k, rounds, experimental_t2=False):
     key = str(size)
     audits = after['audits'].get(key, 0)-before['audits'].get(key, 0)
     legacy = health['mode'] == 'adaptive' and (k == 1 or experimental_t2)
-    return dict(experimental_t2=experimental_t2, mode=health['mode'], changed_by_prefix=prefix_changes, batch=size, k=k, queries=len(rows), rounds=rounds, paired_rows=paired, failures=failures, paths=dict(paths),
+    routed = sum(paths.values())
+    return dict(experimental_t2=experimental_t2, mode=health['mode'], changed_by_prefix=prefix_changes,
+                changed_by_rank=rank_changes, batch=size, k=k, queries=len(rows), rounds=rounds,
+                paired_rows=paired, failures=failures, paths=dict(paths),
+                replay_fraction=paths['replay']/routed if routed else None,
+                fallback_fraction=paths['fallback']/routed if routed else None,
+                direct_fp_fraction=paths['fp']/routed if routed else None,
                 changed_rows=flips, changed_indices=sorted(changed), audits=audits,
                 active_before=legacy or size in before['active_batches'],
                 active_after=legacy or size in after['active_batches'],

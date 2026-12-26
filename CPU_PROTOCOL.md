@@ -6,3 +6,13 @@ Fix the following design before reading new performance results. Keep serving po
 2. **Exact selection.** Compare stable full sorting with partial selection on identical cached FP32 score matrices from the regression set. Resolve score ties by original document position, including at the boundary. Require exact ordered equality. Separately measure FP32 inference including scoring and selection with both algorithms. Do not attribute a kernel ratio to the service.
 3. **Timing and rejection.** First run untimed quality checks. Record per-batch wall times, alternating or rotating execution order. No HTTP, tokenization, compilation or index build in these measurements. Require zero ordered differences, no loss of MRR@10, Recall@10 or first hits, and worst batch relative L2 at most 2% on validation before considering INT8. Reject on any error. Keep rejected cases in regression measurements. Require lower median and at least 5% lower P95 before further trials. A pass would still require independent queries and repeated HTTP validation.
 4. **Backend comparison.** Use the 48 demo queries, batches 1, 4, 8, 16 and fixed padding to 32 tokens. Compare ONNX Runtime CPU, dynamic OpenVINO CPU and reshaped static OpenVINO CPU on identical tensors. Rotate all six execution orders. Check actual placement, all output elements for finiteness, ordered top three and batch relative L2 against ORT (2% limit). Report compilation separately. Do not infer a hardware result from another host.
+
+## Follow-up after the first four-path run
+
+The first FP32 partial selection P50 increased while P95 decreased. Retain that result.
+Run four additional paired FP32-only blocks on the same 56 regression batches after
+one warm-up pair. Alternate first path by batch and block. Check identical scores
+and ordered top ten every time. Publish all blocks and the median of the 56
+within-batch mean latency differences (full minus partial). Bootstrap the 56
+batch groups, keeping repetitions together, with seed 2026 and 2,000 samples.
+This describes this workload on this host. It does not establish an HTTP speedup.
