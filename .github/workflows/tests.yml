@@ -90,9 +90,9 @@ jobs:
       - name: Build, seed and start the isolated CPU demo
         run: >-
           python deploy.py --project turnbench-ci --port 18772
-          --backend ort-passive --threads 2 --batch 16 --queue 128 --timeout-ms 10000
+          --backend ort-passive --dispatch coalesce --threads 2 --batch 16 --queue 128 --timeout-ms 10000
       - name: Check 48 ordered top threes and both output tensor sizes
-        run: python packed_check.py --port 18772
+        run: python packed_check.py --port 18772 --expect-dispatch coalesce
       - name: Show service logs on failure
         if: failure()
         run: docker compose -p turnbench-ci logs --tail 100 retrieval

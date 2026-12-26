@@ -261,7 +261,7 @@ class Scheduler:
         self.closed = False
         self.registry = CollectorRegistry()
         self.outcomes = Counter('turnbench_requests', 'Search outcomes', ['status'], registry=self.registry)
-        self.routes = Counter('turnbench_routes', 'Rows inferred per path', ['path'], registry=self.registry)
+        self.routes = Counter('turnbench_routes', 'Logical rows per path', ['path'], registry=self.registry)
         self.elapsed = Histogram('turnbench_request_seconds', 'From admission to response', registry=self.registry)
         self.wait = Histogram('turnbench_wait_seconds', 'Time waiting for dispatch', registry=self.registry)
         self.batches = Histogram('turnbench_batch_rows', 'Active rows per inference', buckets=(1,2,4,8,16,32),
@@ -277,6 +277,8 @@ class Scheduler:
                                  registry=self.registry)
         self.deferred = Counter('turnbench_deferred', 'Rows served after a length-based deferral',
                                 registry=self.registry)
+        self.coalesced = Counter('turnbench_coalesced', 'Duplicate search rows sharing a native result',
+                                 registry=self.registry)
         self.tokens = Counter('turnbench_fp_tokens', 'Non-padding FP32 input tokens', registry=self.registry)
         self.slots = Counter('turnbench_fp_slots', 'FP32 input positions with padding', registry=self.registry)
         self.output_bytes = Counter('turnbench_fp_output_bytes', 'FP32 output bytes exposed to Python',
@@ -323,8 +325,9 @@ class Scheduler:
             for job in pending:
                 if not job.future.done():
                     job.future.cancel()
-                if job.future.cancelled() and job in self.queue:
-                    self.queue.remove(job)
+            # One bounded pass for a cancelled bulk request, even at capacity.
+            if self.queue and any(job.future.cancelled() for job in pending):
+                self.queue = deque(job for job in self.queue if not job.future.done())
             self.elapsed.observe(monotonic()-start)
 
     async def consume(self):
@@ -333,56 +336,73 @@ class Scheduler:
                 self.wake.clear()
                 await self.wake.wait()
                 continue
+            await self._dispatch()
+
+    async def _dispatch(self):
+        # Drop references to texts and results before the worker goes idle.
+        now = monotonic()
+        live = take_ready(self.queue, self.limit, self.dispatch, now)
+        for job in live:
+            self.wait.observe(now-job.arrival)
+            if job.deferred:
+                self.deferred.inc()
+        if not live:
+            return
+        adaptive = self.mode == 'adaptive' or (
+            self.mode == 'switch' and self.policy.choose([j.arrival for j in live]))
+        if any(job.force_fp32 for job in live):
+            adaptive = False
+        elif self.mode == 'auto':
+            adaptive = self.infer.allows(len(live), max(j.k for j in live))
+        queries = [j.query for j in live]
+        positions = None
+        # A single FP search always computes ten ranks before per-client slicing.
+        # Share exact strings only inside this dispatch. Explicit batches preserve
+        # their full input shapes, including forced original-model comparisons.
+        if self.dispatch == 'coalesce' and live[0].group is None and len(live) > 1:
+            unique = list(dict.fromkeys(queries))
+            if len(unique) < len(queries):
+                positions = {text: i for i, text in enumerate(unique)}
+                self.coalesced.inc(len(queries) - len(unique))
+                queries = unique
+        self.active.set(len(queries))
+        self.batches.observe(len(queries))
+        dispatch_start = monotonic()
+        try:
+            infer = self.infer
+            if self.mode == 'fp' and live[0].force_fp32:
+                infer = getattr(self.infer, 'reference', self.infer)
+            outputs = await asyncio.to_thread(infer, queries, adaptive)
+            stats = getattr(self.infer, 'input_stats', None)
+            if stats is not None and not adaptive:
+                tokens, slots, output_bytes = stats
+                self.tokens.inc(tokens)
+                self.slots.inc(slots)
+                self.output_bytes.inc(output_bytes)
+            if len(outputs) != len(queries):
+                raise RuntimeError('Output count mismatch')
+            if positions is not None:
+                outputs = [outputs[positions[job.query]] for job in live]
             now = monotonic()
-            live = take_ready(self.queue, self.limit, self.dispatch, now)
+            for job, (ids, checked) in zip(live, outputs, strict=True):
+                path = ('replay' if checked else 'int8') if adaptive else 'fp'
+                if checked is None:
+                    path = 'fallback'
+                self.routes.labels(path).inc()
+                if job.future.done():
+                    continue
+                if now >= job.deadline:
+                    job.future.set_exception(TimeoutError())
+                else:
+                    job.future.set_result(dict(ids=ids, path=path, batch=len(queries)))
+        except Exception as exc:
+            LOG.error('Inference error (%s)', type(exc).__name__)
             for job in live:
-                self.wait.observe(now-job.arrival)
-                if job.deferred:
-                    self.deferred.inc()
-            if not live:
-                continue
-            adaptive = self.mode == 'adaptive' or (
-                self.mode == 'switch' and self.policy.choose([j.arrival for j in live]))
-            if any(job.force_fp32 for job in live):
-                adaptive = False
-            elif self.mode == 'auto':
-                adaptive = self.infer.allows(len(live), max(j.k for j in live))
-            self.active.set(len(live))
-            self.batches.observe(len(live))
-            dispatch_start = monotonic()
-            try:
-                infer = self.infer
-                if self.mode == 'fp' and live[0].force_fp32:
-                    infer = getattr(self.infer, 'reference', self.infer)
-                outputs = await asyncio.to_thread(infer, [j.query for j in live], adaptive)
-                stats = getattr(self.infer, 'input_stats', None)
-                if stats is not None and not adaptive:
-                    tokens, slots, output_bytes = stats
-                    self.tokens.inc(tokens)
-                    self.slots.inc(slots)
-                    self.output_bytes.inc(output_bytes)
-                if len(outputs) != len(live):
-                    raise RuntimeError('Output count mismatch')
-                now = monotonic()
-                for job, (ids, checked) in zip(live, outputs, strict=True):
-                    path = ('replay' if checked else 'int8') if adaptive else 'fp'
-                    if checked is None:
-                        path = 'fallback'
-                    self.routes.labels(path).inc()
-                    if job.future.done():
-                        continue
-                    if now >= job.deadline:
-                        job.future.set_exception(TimeoutError())
-                    else:
-                        job.future.set_result(dict(ids=ids, path=path, batch=len(live)))
-            except Exception as exc:
-                LOG.error('Inference error (%s)', type(exc).__name__)
-                for job in live:
-                    if not job.future.done():
-                        job.future.set_exception(RuntimeError('Inference failed'))
-            finally:
-                self.compute.observe(monotonic()-dispatch_start)
-                self.active.set(0)
+                if not job.future.done():
+                    job.future.set_exception(RuntimeError('Inference failed'))
+        finally:
+            self.compute.observe(monotonic()-dispatch_start)
+            self.active.set(0)
 
     async def close(self):
         self.closed = True
@@ -480,7 +500,12 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000,
     return api
 
 
-app = create_app(mode=os.getenv('TURN_MODE', 'fp'), capacity=int(os.getenv('TURN_QUEUE', '64')),
-                 limit=int(os.getenv('TURN_BATCH', '32')), timeout_ms=int(os.getenv('TURN_TIMEOUT_MS', '1000')),
-                 backend=os.getenv('TURN_BACKEND', 'ort'), dispatch=os.getenv('TURN_DISPATCH', 'fifo'),
-                 threads=int(os.getenv('TURN_THREADS', '2')))
+def configured_app(infer=None):
+    return create_app(
+        infer=infer, mode=os.getenv('TURN_MODE', 'fp'), capacity=int(os.getenv('TURN_QUEUE', '64')),
+        limit=int(os.getenv('TURN_BATCH', '32')), timeout_ms=int(os.getenv('TURN_TIMEOUT_MS', '1000')),
+        backend=os.getenv('TURN_BACKEND', 'ort'), dispatch=os.getenv('TURN_DISPATCH', 'fifo'),
+        threads=int(os.getenv('TURN_THREADS', '2')))
+
+
+app = configured_app()

@@ -21,6 +21,10 @@ select{border:none;background:white}
 #send:disabled{opacity:.6}#status{color:var(--accent);font:600 13px ui-monospace,monospace}
 #examples{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 #examples button{padding:5px 12px;background:#e2efeb;color:var(--accent);font-size:14px;border-radius:20px}
+#sharing{margin-top:24px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px}
+#sharing summary{cursor:pointer;color:var(--accent);font-weight:600}
+#sharing p{margin:8px 0}#refresh{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#counts{font-variant-numeric:tabular-nums;font-weight:600}
 #info{font-size:14px;margin:28px 0 10px;font-variant-numeric:tabular-nums}
 ol{margin:0;padding:0;border-radius:14px;background:white;overflow:hidden;list-style:none}
 li{display:flex;gap:26px;border-bottom:1px solid var(--line);padding:16px 22px;overflow-wrap:anywhere}
@@ -33,13 +37,41 @@ small{font:14px ui-monospace,monospace;color:#496076;align-self:center}
 <form id="form"><input id="query" required maxlength="1024" autocomplete="off" aria-label="Query">
 <select id="k" aria-label="Top k"><option value="1">Top 1</option><option value="3" selected>Top 3</option><option value="5">Top 5</option><option value="10">Top 10</option></select>
 <button id="send" type="submit" disabled></button></form>
-<div id="examples"></div><div id="info" role="status"></div><ol id="results"></ol></main>
+<div id="examples"></div><div id="info" role="status"></div><ol id="results"></ol>
+<details id="sharing" hidden><summary id="sharingTitle"></summary>
+<p id="sharingNote"></p><div class="row"><span id="counts" role="status"></span><button id="refresh"></button></div>
+</details></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 let en=false, health=null, busy=false, result=null, error='';
 const t=(cn,eng)=>en?eng:cn;
+let refreshing=false, counts=null;
+function paintCounts(){
+ $('sharing').hidden=health?.dispatch!=='coalesce';
+ $('sharingTitle').textContent=t('已启用同批重复查询合并','Identical searches share inference within a batch');
+ $('sharingNote').textContent=t('统计本次服务启动以来所有客户端的单条搜索。不同批次之间不复用结果，批量验证始终独立运行。','Counts cover single searches from all clients since startup. Results are never reused across batches. Explicit batches run separately.');
+ $('refresh').disabled=refreshing;
+ $('refresh').textContent=refreshing?t('正在读取…','Reading…'):t('刷新计数','Refresh count');
+ $('counts').textContent=counts===null?'':counts===false?t('暂时无法读取计数','Count unavailable'):
+  t('已省去 '+counts+' 次重复计算','Duplicate rows avoided · '+counts);
+}
+async function readCounts(){
+ if(refreshing||health?.dispatch!=='coalesce')return;
+ refreshing=true;paintCounts();
+ try{
+  const res=await fetch('/metrics',{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const row=(await res.text()).split('\n').find(s=>s.startsWith('turnbench_coalesced_total '));
+  const value=Number(row?.split(' ')[1]);
+  if(!Number.isSafeInteger(value)||value<0)throw Error();
+  counts=value;
+ }catch{counts=false}finally{refreshing=false;paintCounts()}
+}
+$('sharing').ontoggle=()=>{if($('sharing').open)readCounts()};
+$('refresh').onclick=readCounts;
 function paint(){
+ paintCounts();
  document.documentElement.lang=en?'en':'zh-CN';
  $('validate').textContent=t('批量与验证','Batch & validation');
  $('title').textContent=t('搜索本地文档','Search local documents');
@@ -48,6 +80,11 @@ function paint(){
  $('query').placeholder=t('描述你想查找的内容','Enter a query');
  $('send').textContent=busy?'…':t('搜索','Search');
  $('send').disabled=busy||!health;
+ if(health){
+  const options=[...$('k').options];
+  for(const option of options)option.disabled=Number(option.value)>health.documents;
+  if(Number($('k').value)>health.documents)$('k').value=options.filter(o=>!o.disabled).at(-1)?.value||'1';
+ }
  $('status').textContent=health?'● CPU / '+health.mode.toUpperCase()+' / '+health.backend.toUpperCase()+(health.runtime?.threads?' · '+health.runtime.threads+'T':'')+' / '+health.documents+' '+t('篇文档','documents'):t('正在连接本地服务','Connecting');
  $('examples').replaceChildren();
  if(health?.demo) for(const q of ['文档误删了怎么找回？','怎么导出 PDF？','网络断了还能编辑吗？']){

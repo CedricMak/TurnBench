@@ -29,9 +29,11 @@ def counters(conn):
     return tuple(int(values[name]) for name in names)
 
 
-def check(conn):
+def check(conn, expected_dispatch=None):
     health = request(conn, '/health')
     runtime = health['runtime']
+    if expected_dispatch is not None and health.get('dispatch') != expected_dispatch:
+        raise ValueError('Unexpected dispatch policy')
     if not (health['ready'] and health['demo'] and health['documents'] == 6
             and health['mode'] == 'fp' and health['batch_limit'] >= BATCH
             and health['backend'] == 'ort-passive' and runtime['packed'] and runtime['cls_only']
@@ -83,8 +85,9 @@ def check(conn):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=18772)
+    parser.add_argument('--expect-dispatch', help='Require an exact /health dispatch policy')
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error('Invalid port')
     with closing(HTTPConnection('127.0.0.1', args.port, timeout=20)) as client:
-        print(json.dumps(check(client), allow_nan=False))
+        print(json.dumps(check(client, args.expect_dispatch), allow_nan=False))

@@ -4,6 +4,8 @@
 
 Use the original two-thread ONNX Runtime (ORT) service as a starting point for single requests. For sustained concurrent retrieval, try `ort-passive` and measure the tail latency on your own traffic. The default service, INT8 thresholds and T2 guard for k above one are unchanged. All results on this page use FP32 with the same index. No INT8 inference or selective replay was used.
 
+[Concurrent duplicate requests and faster native startup](BURSTS.md) use a separate input pool for the HTTP comparison.
+
 ## Run the demo
 
 Use Python 3.12 in the project directory, ideally in a clean virtual environment.
@@ -103,6 +105,8 @@ python bulk_search.py search --bundle local-results/api --backend ort-packed --t
 Bulk ORT disables spinning. Verification checks the ordered top k and normalized vectors, and can return reference results for the entire window. It adds another inference pass. See [BULK.md](BULK.md).
 
 ## 中文说明
+
+[同批重复请求合并与原生启动优化](BURSTS.md#中文说明)使用了独立的 HTTP 评测池。
 
 在项目根目录使用 Python 3.12。安装依赖后执行 `python fast_demo.py`，浏览器打开 [http://127.0.0.1:18771/](http://127.0.0.1:18771/)。首次运行下载指定版本的 BGE 模型和分词器，建立六篇演示文档的索引。程序按可用 CPU 数选择线程，最多 8 个，可用 `--threads 2` 降低占用。只想核对模型可运行 `python fast_demo.py --check`。48 条示例查询全部保持前三名顺序，首位答对 44 条。点击“批量与验证”可强制对照原始 ORT。第一次对照要额外加载原模型，后续会常驻内存。
 

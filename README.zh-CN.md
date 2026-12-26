@@ -23,6 +23,8 @@ python -m pip install -r requirements-graph.txt -r requirements-api.txt
 python fast_demo.py
 ```
 
+遇到大量相同的并发查询时，可用 `python fast_demo.py --dispatch coalesce` 启动。[新评测集](BURSTS.md#中文说明)在 32 并发、每条连续发送两次时，吞吐量从 502 提升到 778 次/秒。全为不同查询时不合并。原生演示直接复用自检通过的模型。
+
 ## 离线批量检索
 
 [建立索引与实测自己的语料](BULK.md#中文操作与结论) · [原始计时](evidence/epyc-bulk.json) · [混合精度筛选](MIXED_PROTOCOL.md)

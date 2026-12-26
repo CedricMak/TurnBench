@@ -64,6 +64,7 @@ function paint(){
  count();
  if(health){
   $('sample').hidden=!health.demo;
+  if(health.dispatch==='coalesce')$('usage').textContent+=t(' 批量验证保留重复行。',' Duplicate rows are preserved here.');
   $('caption').textContent='CPU / '+health.mode.toUpperCase()+' / '+health.backend.toUpperCase()+(health.runtime?.threads?' · '+health.runtime.threads+'T':'')+' · '+health.documents+t(' 篇文档',' documents');
  }
  const r=profile?.report;

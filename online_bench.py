@@ -36,7 +36,7 @@ LIMIT = 16
 CAPACITY = 128
 DEADLINE = 5000
 METRICS = {'wait_s':'wait_seconds_sum', 'inference_s':'inference_seconds_sum',
-           'batches':'batch_rows_count', 'rows':'batch_rows_sum', 'deferred':'deferred_total',
+           'batches':'batch_rows_count', 'rows':'batch_rows_sum', 'deferred':'deferred_total', 'coalesced':'coalesced_total',
            'tokens':'fp_tokens_total', 'slots':'fp_slots_total', 'bytes':'fp_output_bytes_total'}
 
 
@@ -237,7 +237,7 @@ async def measure(http, process, cases, concurrency, clients=None):
     after = await counters(http)
     delta = {k: v-before[k] for k, v in after.items()}
     row = summarize(cases, observations, seconds)
-    if not row['failures'] and (delta['rows'] != len(cases) or not 0 < delta['tokens'] <= delta['slots']):
+    if not row['failures'] and (delta['rows'] + delta['coalesced'] != len(cases) or not 0 < delta['tokens'] <= delta['slots']):
         raise ValueError('Inconsistent dispatch metrics')
     return dict(**row, concurrency=concurrency, metrics=delta, sampled_peak_rss=max(rss),
                 cpu_seconds=cpu_s, rss_samples=len(rss), end_rss=rss[-1])

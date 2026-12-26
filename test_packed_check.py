@@ -62,3 +62,7 @@ class PackedDemoTests(unittest.TestCase):
                                ('partial', 'Incomplete packed'), ('low_hits', 'top-one regression')]:
             with self.subTest(fault=fault), self.assertRaisesRegex(ValueError, message):
                 check(DemoHTTP(fault))
+
+    def test_explicit_policy_must_match(self):
+        with self.assertRaisesRegex(ValueError, 'Unexpected dispatch policy'):
+            check(DemoHTTP(), 'coalesce')

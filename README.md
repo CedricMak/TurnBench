@@ -21,6 +21,8 @@ python -m pip install -r requirements-graph.txt -r requirements-api.txt
 python fast_demo.py
 ```
 
+For simultaneous copies of the same query, try `python fast_demo.py --dispatch coalesce`. On the [new 32-client workload](BURSTS.md), two consecutive copies per query increased throughput from 502 to 778 requests/s. Unique queries shared no work. The native demo now serves the session it validated.
+
 ## Search a file of queries offline
 
 [Build an index and compare CPU backends](BULK.md) · [Raw T2 results](evidence/epyc-bulk.json) · [Mixed precision screen](MIXED_PROTOCOL.md)
