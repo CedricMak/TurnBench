@@ -21,9 +21,9 @@ K = 10
 HOLDOUT = '361f3c1c93795e15a4d53b00949d820e39d5b548a047589c1ee291ab91994c2a'
 
 
-def margins(scores, order):
-    if order.shape[1] != K+1:
-        raise ValueError('Need a witness beyond rank ten')
+def margins(scores, order, k=K):
+    if order.shape[1] != k+1:
+        raise ValueError('Need a witness beyond the requested prefix')
     values = np.take_along_axis(scores, order, axis=1)
     return values[:, :-1] - values[:, 1:]
 
@@ -40,12 +40,15 @@ def fit_cutoffs(reference, candidate, gaps):
 
 
 def ordered(fp, quant, feed, index, cutoffs):
-    tensor, order, scores = rank(quant, feed, index, k=K+1)
-    mask = (margins(scores, order) <= cutoffs).any(axis=1)
-    ids = order[:, :K]
+    k = len(cutoffs)
+    if not 1 <= k <= K:
+        raise ValueError('Expected 1..10 cutoffs')
+    tensor, order, scores = rank(quant, feed, index, k=k+1)
+    mask = (margins(scores, order, k) <= cutoffs).any(axis=1)
+    ids = order[:, :k]
     if mask.any():
         sub = {key: value[mask] for key, value in feed.items()}
-        tensor[mask], ids[mask], _ = rank(fp, sub, index)
+        tensor[mask], ids[mask], _ = rank(fp, sub, index, k=k)
     return tensor, ids, mask
 
 
