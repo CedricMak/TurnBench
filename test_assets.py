@@ -19,3 +19,20 @@ class ColdCacheTests(unittest.TestCase):
             self.assertEqual(fetch(cache, 'a').read_bytes(), b'ok')
             self.assertEqual(fetch(cache, 'a'), cache/'a')
             self.assertEqual(read.call_count, 2)
+
+    def test_cache_hit_and_miss_use_streams(self):
+        data = bytes(range(256))*8192
+        url = 'https://example.invalid/model'
+        with TemporaryDirectory() as tmp, patch.dict(FILES, {'model': (url, sha256(data).hexdigest())}), \
+                patch('model_assets.urlopen', return_value=BytesIO(data)) as get, \
+                patch.object(Path, 'read_bytes', side_effect=AssertionError('Unbounded file read')):
+            cache = Path(tmp)
+            model = fetch(cache, 'model')
+            self.assertEqual(model.stat().st_size, len(data))
+            self.assertEqual(fetch(cache, 'model'), model)
+            with model.open('r+b') as f:
+                f.seek(-1, 2)
+                f.write(b'x')
+            with self.assertRaisesRegex(ValueError, 'Unexpected cached content'):
+                fetch(cache, 'model')
+            get.assert_called_once_with(url, timeout=120)

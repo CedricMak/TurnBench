@@ -47,6 +47,30 @@ jobs:
           path: local-results/*.json
           if-no-files-found: error
 
+  packed:
+    name: Packed BGE in Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build, seed and start the isolated CPU demo
+        run: >-
+          python deploy.py --project turnbench-ci --port 18772
+          --backend ort-passive --threads 2 --batch 16 --queue 128 --timeout-ms 10000
+      - name: Check 48 ordered top threes and both output tensor sizes
+        run: python packed_check.py --port 18772
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose -p turnbench-ci logs --tail 100 retrieval
+      - name: Remove the ephemeral demo volume
+        if: always()
+        run: docker compose -p turnbench-ci --profile setup down -v
+
   compare:
     needs: unit
     runs-on: ubuntu-latest

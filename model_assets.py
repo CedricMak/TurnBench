@@ -19,17 +19,23 @@ FILES={
 }
 
 
-def fetch(cache,name):
-    url,expected=FILES[name]
-    path=cache/name
-    if not path.exists():
-        with tempfile.TemporaryDirectory(dir=cache) as d:
-            tmp=Path(d)/name
-            with urlopen(url,timeout=120) as source,tmp.open('wb') as out:
-                shutil.copyfileobj(source,out)
-            if hashlib.sha256(tmp.read_bytes()).hexdigest()!=expected:
-                raise ValueError(f'Checksum mismatch: {name}')
-            tmp.replace(path)
-    if hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
-        raise ValueError(f'Unexpected cached content: {name}')
+def _verify(path, expected, message):
+    with path.open('rb') as stream:
+        actual = hashlib.file_digest(stream, 'sha256').hexdigest()
+    if actual != expected:
+        raise ValueError(message)
+
+
+def fetch(cache, name):
+    url, expected = FILES[name]
+    path = cache/name
+    if path.exists():
+        _verify(path, expected, f'Unexpected cached content: {name}')
+        return path
+    with tempfile.TemporaryDirectory(dir=cache) as d:
+        tmp = Path(d)/name
+        with urlopen(url, timeout=120) as source, tmp.open('wb') as out:
+            shutil.copyfileobj(source, out)
+        _verify(tmp, expected, f'Checksum mismatch: {name}')
+        tmp.replace(path)
     return path

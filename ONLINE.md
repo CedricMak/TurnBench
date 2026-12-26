@@ -21,8 +21,13 @@ Docker Compose can seed the export on a writable volume and mount it read-only i
 
 ```sh
 python deploy.py --project turnbench-fast --port 18772 --backend ort-passive --threads 8 --queue 128 --batch 16 --timeout-ms 5000
+python packed_check.py --port 18772
 docker compose -p turnbench-fast down
 ```
+
+Run `packed_check.py` only on the **idle six-document demo**. Skip this step for custom corpora. The check sends three batches of 16 queries to each graph. It requires identical ordered top threes, at least 44 first-place hits on the fixed 48 labels, and the expected output byte counts on both paths. The service counters include all traffic. The first forced comparison loads the original model into a second session until shutdown. GitHub Actions runs this check in a fresh Compose project using two CPU threads. The script also works with `fast_demo.py` on port 18771.
+
+Model downloads and cache hits now use streaming SHA-256 verification. With a cached 94,851,877-byte FP32 model on Linux and CPython 3.12, the median peak process RSS across three fresh processes dropped from 106.5 to 16.25 MiB. Each process imported `model_assets`, started `tracemalloc`, called `fetch(Path('.models'), 'fp32.onnx')` once and read `resource.getrusage(resource.RUSAGE_SELF).ru_maxrss`. This measures the cache check alone. Model compilation and serving have separate memory costs.
 
 ### How the graph changes
 
@@ -96,6 +101,10 @@ Bulk ORT disables spinning. Verification checks the ordered top k and normalized
 ## 中文说明
 
 在项目根目录使用 Python 3.12。安装依赖后执行 `python fast_demo.py`，浏览器打开 [http://127.0.0.1:18771/](http://127.0.0.1:18771/)。首次运行下载指定版本的 BGE 模型和分词器，建立六篇演示文档的索引。程序按可用 CPU 数选择线程，最多 8 个，可用 `--threads 2` 降低占用。只想核对模型可运行 `python fast_demo.py --check`。48 条示例查询全部保持前三名顺序，首位答对 44 条。点击“批量与验证”可强制对照原始 ORT。第一次对照要额外加载原模型，后续会常驻内存。
+
+用 Docker 运行上面的六篇文档演示时，在停止容器前执行 `python packed_check.py --port 18772`。原生演示改用端口 18771。脚本会分三批向两条路径各发送 48 条查询，核对前三名顺序、首位命中数（至少 44 条）以及两种模型的输出字节数。服务指标会累计所有请求，测试时请暂停其他流量。自定义语料请跳过这一步。
+
+模型下载和缓存校验改为分块计算 SHA-256。对同一个 94,851,877 字节的缓存文件，分别在三个独立的 Linux Python 3.12 进程中校验，峰值常驻内存中位数从 106.5 MiB 降至 16.25 MiB。这个数字只覆盖缓存校验，不包含模型编译和推理服务。
 
 检索只使用首个词元的向量。优化图保留最后一层全部键和值，只计算首个词元的查询和残差。进一步跳过补齐位置的线性层和前馈计算，在注意力计算前恢复各条查询的独立维度和原始掩码。关闭线程空转后，线程等待任务时减少忙等。整条路径仍然使用 FP32。原有 INT8 安全规则保持不变。
 
