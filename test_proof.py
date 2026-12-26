@@ -5,6 +5,7 @@ import sys
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from zipfile import ZipFile
 
 try:
     from cpu_trials import summary
@@ -46,6 +47,22 @@ def check_soak(report):
         or report['recoveries'] != checks
     ):
         raise ValueError('Incomplete soak')
+
+
+class OfflineDownloadTests(unittest.TestCase):
+    def test_shipped_zip_contains_only_the_current_review(self):
+        filename = 'demo/TurnBench-offline.zip'
+        with ZipFile(ROOT / filename) as archive:
+            self.assertEqual(archive.namelist(), ['TurnBench.html'])
+            page = (ROOT / 'TurnBench.html').read_text(encoding='utf8')
+            self.assertEqual(archive.read('TurnBench.html'), page.encode('utf8'))
+
+    def test_download_links_target_the_archive(self):
+        for doc in ('README.md', 'README.zh-CN.md', 'START.md', 'LAB.md', 'VERIFICATION.zh-CN.md'):
+            with self.subTest(doc=doc):
+                content = (ROOT / doc).read_text(encoding='utf8')
+                self.assertIn('/demo/TurnBench-offline.zip)', content)
+                self.assertNotIn('/TurnBench.html)', content)
 
 
 @unittest.skipUnless(summary, 'Install API dependencies')

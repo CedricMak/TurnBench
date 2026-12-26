@@ -1,10 +1,10 @@
 # CPU Lab protocol
 
-[中文验收记录](VERIFICATION.zh-CN.md) · [Offline review](TurnBench.html) · [Agent](lab_agent.py) · [HTTP experiments](cpu_trials.py)
+[中文验收记录](VERIFICATION.zh-CN.md) · [Offline demo (ZIP)](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip) · [Agent](lab_agent.py) · [HTTP experiments](cpu_trials.py)
 
 ## Run and inspect
 
-Use Python 3.12 on Linux or macOS in the repository root. The HTTP harness passes bound loopback sockets to short-lived subprocesses and therefore requires POSIX. For the recorded results alone, download **TurnBench.html** and open it locally. It embeds the comparison tables and the four decision traces.
+Use Python 3.12 on Linux or macOS in the repository root. The HTTP harness passes bound loopback sockets to short-lived subprocesses and therefore requires POSIX. For the recorded results alone, download the ZIP above, extract it and open `TurnBench.html` locally. It embeds the comparison tables and the four decision traces.
 
 For a quick read without packages, see [the archive reader](START.md). On x86 macOS, replace the install line below with `python -m pip install -r requirements-intel-mac.txt`.
 

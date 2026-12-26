@@ -1,6 +1,6 @@
 # TurnBench 工程验证记录
 
-[首页](README.zh-CN.md) · [完整协议](LAB.md) · [离线演示](TurnBench.html) · [完整使用手册](GUIDE.zh-CN.md)
+[首页](README.zh-CN.md) · [完整协议](LAB.md) · [离线演示（ZIP）](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip) · [完整使用手册](GUIDE.zh-CN.md)
 
 ## 十个维度怎样验收
 
@@ -9,7 +9,7 @@
 | 维度 | 可复核的工程结果 | 边界 |
 | --- | --- | --- |
 | 产品完整性 | 从工作台选择目标、启动、取消、切换历史、查看推荐、导出报告，再用 CLI 重算结论 | 同时一个任务，最近五次保存在进程内，长期保存用导出 |
-| 前端展示 | [中英双语界面](lab.html)与[免安装演示](TurnBench.html)，[浏览器测试](scripts/check_lab_ui.py)覆盖 60 种指标组合与 320 至 1320 像素的五种宽度 | 实时运行要求本机服务，离线页读取历史记录 |
+| 前端展示 | [中英双语界面](lab.html)与[免安装演示（ZIP）](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip)，[浏览器测试](scripts/check_lab_ui.py)覆盖 60 种指标组合与 320 至 1320 像素的五种宽度 | 实时运行要求本机服务，离线页读取历史记录 |
 | 后端工程 | [有界队列](turn_api.py)、过载拒绝、取消、独立截止时间、原生模型独立线程、监控、容器和故障恢复 | 单进程本机服务，未做多租户或生产可用性承诺 |
 | Agent 应用 | [目标驱动的测量工具选择与反馈](lab_agent.py)，可重试其他线程数或后端、保留基线、拒绝不可达目标 | 有限状态决策，不涉及通用对话或生成质量 |
 | 调度算法 | [混合调度](test_hybrid.py)比较有限窗口内的分组代价，按需重排并合并同批精确重复，保留独立超时 | 代价模型是启发式估计，默认 FIFO |

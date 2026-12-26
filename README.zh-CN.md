@@ -4,7 +4,7 @@
 
 **同一台 CPU，哪种配置能提高检索吞吐、满足延迟要求，又不改变返回顺序？** TurnBench 启动隔离的推理进程，逐条与原始 FP32 模型核对，展示推荐配置、复核依据和退化场景。也可以导入自己的 ONNX 模型，比较 ONNX Runtime 与 OpenVINO 的耗时、内存和量化误差。
 
-**[下载离线演示](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/TurnBench.html)**，用浏览器打开即可切换硬件、负载和四个决策案例。演示无需安装 Python。
+**[下载离线演示（ZIP）](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip)**。解压后，用浏览器打开里面的 `TurnBench.html`，看到「CPU 检索性能实测」即可切换硬件、负载和四个决策案例。无需安装 Python。
 
 ![TurnBench 中文性能实验室](demo/lab.png)
 

@@ -37,4 +37,4 @@ Each block contains 256 timed requests per configuration. A positive P95 change 
 | Port already in use | Run `python lab.py --port 18774` and open [the corresponding console](http://127.0.0.1:18774/lab) |
 | HTTP 409 during a start | Wait for the current job or cancel it before starting another |
 | No qualifying configuration | Inspect both confirmation blocks and the P95 limit. A rejected configuration is an expected decision |
-| Windows or no model access | Open [the standalone review](TurnBench.html) in a browser or use the standard-library reader |
+| Windows or no model access | Extract [the demo ZIP](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip) and open `TurnBench.html` in a browser or use the standard-library reader |

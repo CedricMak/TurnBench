@@ -1,6 +1,7 @@
 """Render the checked, read-only HTML review. No runtime server or CDN required."""
 
 import json
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from lab import ROOT, recorded
 from lab_suite import audit
@@ -36,5 +37,17 @@ def render():
     return template.replace('const replay=null;', 'const replay=' + data + ';')
 
 
+def write_review():
+    """Ship a single HTML file in a ZIP so raw file hosts cannot display it as source."""
+    page = render().encode('utf8')
+    (ROOT / 'TurnBench.html').write_bytes(page)
+    # ZipInfo defaults to a fixed timestamp. Avoid local paths and executable bits.
+    entry = ZipInfo('TurnBench.html')
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    with ZipFile(ROOT / 'demo/TurnBench-offline.zip', 'w') as archive:
+        archive.writestr(entry, page, compress_type=ZIP_DEFLATED)
+
+
 if __name__ == '__main__':
-    (ROOT / 'TurnBench.html').write_text(render(), encoding='utf8')
+    write_review()

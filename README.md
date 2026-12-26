@@ -4,7 +4,7 @@
 
 **Which CPU configuration serves more searches without changing their order or missing a latency target?** TurnBench runs FP32 retrieval workers, checks each ordered result against a reference and explains when to keep the original model. It also compares ONNX Runtime and OpenVINO, investigates quantization drift and exports replayable measurements.
 
-**[Download the offline review](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/TurnBench.html)** and open it in a browser. Switch machines, compare workloads or inspect the four completed tuning tasks without installing Python.
+**[Download the offline demo (ZIP)](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip)**. Extract the archive, then open `TurnBench.html` in your browser. You can compare CPUs, switch workloads and explore four tuning decisions without installing Python.
 
 ![Local CPU lab showing the Intel T2 experiment, original model, packed FIFO and hybrid queue](demo/lab.png)
 

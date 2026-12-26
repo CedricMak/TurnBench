@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 from statistics import median
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
@@ -136,7 +138,10 @@ def check_lab(page, reference, errors):
 
 def main():
     errors = []
-    with sync_playwright() as pw:
+    with (
+        TemporaryDirectory(prefix="TurnBench offline ") as folder,
+        sync_playwright() as pw,
+    ):
         browser = pw.chromium.launch(
             executable_path=os.getenv("LOCAL_CHROME") or None,
             args=["--disable-background-networking", "--disable-component-update"],
@@ -145,7 +150,11 @@ def main():
         context.set_default_timeout(8000)
         context.on("weberror", lambda e: errors.append(str(e.error)))
         review = context.new_page()
-        url = (ROOT / "TurnBench.html").as_uri()
+        with ZipFile(ROOT / "demo/TurnBench-offline.zip") as archive:
+            assert archive.namelist() == ["TurnBench.html"]
+            page = Path(folder) / "TurnBench.html"
+            page.write_bytes(archive.read("TurnBench.html"))
+        url = page.resolve().as_uri()
         review.on(
             "request", lambda req: errors.append(req.url) if req.url != url else None
         )

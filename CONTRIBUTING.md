@@ -27,7 +27,7 @@ Use `python -m pip install -r requirements-intel-mac.txt` on x86 macOS. For Linu
 | Queue order or deadlines | `turn_api.py` | `python -m unittest test_api test_hybrid test_coalesce` |
 | Goal selection or exported results | `lab_agent.py`, `cpu_trials.py` | `python -m unittest test_lab test_proof` |
 | Ranking or graph transformation | `replay_core.py`, `cls_model.py` | `python -m unittest test_online test_replay` |
-| Browser or offline interaction | `lab.html`, `lab.py`, `review.py` | Run `python review.py` and open `TurnBench.html` at narrow and wide widths |
+| Browser or offline interaction | `lab.html`, `lab.py`, `review.py` | Run `python review.py` to rebuild both `TurnBench.html` and `demo/TurnBench-offline.zip`. Check the extracted HTML at narrow and wide widths |
 
 Before submitting code, run `python -m unittest` and `git diff --check`. The ordinary test suite uses local fixtures. Live experiments download pinned inputs on first use. If changing the console, try switching control groups and languages, cancelling, rerunning and exporting a trial. Check both A/B directions.
 
@@ -41,7 +41,7 @@ python -m playwright install chromium
 python scripts/check_lab_ui.py
 ```
 
-The test opens the local review and checks every machine, workload, control and metric at the recorded precision. It exercises both languages and five viewport widths. In a separate offline context it serves job responses from fixtures to check cancellation, history and JSON export. This isolates UI behavior from machine speed. The Linux unit job also runs a real goal through the lab CLI.
+The test opens the HTML extracted from the shipped ZIP and checks every machine, workload, control and metric at the recorded precision. It exercises both languages and five viewport widths. In a separate offline context it serves job responses from fixtures to check cancellation, history and JSON export. This isolates UI behavior from machine speed. The Linux unit job also runs a real goal through the lab CLI.
 
 ## Reporting a measurement
 
