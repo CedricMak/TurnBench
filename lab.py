@@ -124,6 +124,9 @@ def recorded(cpu):
 
 
 def attach(app, directory, **options):
+    from pipeline import attach_studio
+
+    studio = attach_studio(app)
     jobs = Jobs(directory, **options)
     machine = host()
     app.state.lab = jobs
@@ -156,6 +159,8 @@ def attach(app, directory, **options):
     @app.post('/lab/jobs', status_code=202)
     async def start(goal: Goal, req: Request):
         local_write(req)
+        if studio.lock.locked() or studio.running():
+            raise HTTPException(409, "Model optimization in progress")
         return jobs.start(goal)
 
     @app.get('/lab/jobs/{key}')

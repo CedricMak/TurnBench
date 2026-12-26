@@ -4,6 +4,20 @@
 
 **Which CPU configuration serves more searches without changing their order or missing a latency target?** TurnBench runs FP32 retrieval workers, checks each ordered result against a reference and explains when to keep the original model. It also compares ONNX Runtime and OpenVINO, investigates quantization drift and exports replayable measurements.
 
+## Optimize and deploy your own model
+
+**[Get the source ZIP](https://github.com/CedricMak/TurnBench/archive/refs/heads/main.zip)** · [Model Studio guide](STUDIO.md) · [中文上手说明](STUDIO.md#第一次运行)
+
+Extract the ZIP, install Python 3.12 and run `sh Start-TurnBench.command` on macOS or Linux. Mac users can double-click the launcher. The first run installs dependencies. Switch to English, run the built-in example and click **Deploy locally** to send a sample request.
+
+- Upload a self-contained ONNX model and NPZ or JSON inputs. For document retrieval, supply the matching tokenizer, documents and test queries. The fruit example includes all four files.
+- Compare file size, CPU time or P95 latency under output checks and two confirmation rounds. Download the selected graph, settings, report or a standalone service bundle.
+- Test the new loopback endpoint before switching. Failed replacements leave the running service intact. Search bundles contain document text.
+
+![Digit classifier size optimization with the CPU and latency trade-offs visible](demo/model-studio.png)
+
+## Explore recorded CPU experiments
+
 **[Download the offline demo (ZIP)](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip)**. Extract the archive, then open `TurnBench.html` in your browser. You can compare CPUs, switch workloads and explore four tuning decisions without installing Python.
 
 ![Local CPU lab showing the Intel T2 experiment, original model, packed FIFO and hybrid queue](demo/lab.png)

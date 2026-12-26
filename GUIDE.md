@@ -55,7 +55,7 @@ With Python 3.12 and Docker Compose, run `python3 deploy.py` and open [local sea
 
 ## Try it with 100 digit images
 
-Download and extract the [latest release](https://github.com/CedricMak/TurnBench/releases/latest). On macOS or Linux with Python 3.12, open a terminal in the extracted directory and run
+Download and extract the [main branch ZIP](https://github.com/CedricMak/TurnBench/archive/refs/heads/main.zip). On macOS or Linux with Python 3.12, open a terminal in the extracted directory and run
 
 ```sh
 sh setup.sh
@@ -64,7 +64,7 @@ sh setup.sh
 
 Setup creates or reuses a project-local Python 3.12 environment, installs dependencies and checks CPU execution against the bundled model. If your interpreter has a different name, use `PYTHON=python3 sh setup.sh`. See the [manual installation steps](QUICKSTART.md) to manage the environment yourself.
 
-The browser opens a local Chinese-language workbench. Select **运行双后端测试** to compare runtimes or **评估 INT8 量化** to evaluate a candidate. Stop the server with Ctrl+C. Use only trusted models and inputs.
+The browser opens [Model Studio](STUDIO.md). Click **开始自动优化** to optimize, export or deploy a model locally. For the earlier comparison below, open **双后端分析** and select **运行双后端测试** to compare runtimes or **评估 INT8 量化** to evaluate a candidate. Stop the server with Ctrl+C. Use only trusted models and inputs.
 
 ![INT8 results in the TurnBench workbench](demo/quant.png)
 

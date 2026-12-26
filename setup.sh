@@ -13,7 +13,11 @@ if .venv/bin/python -c 'import platform, sys; sys.exit((platform.system(), platf
 else
     requirements=requirements-graph.txt
 fi
-.venv/bin/python -m pip install -r "$requirements"
+if [ "$requirements" = requirements-intel-mac.txt ]; then
+    .venv/bin/python -m pip install -r "$requirements"
+else
+    .venv/bin/python -m pip install -r "$requirements" -r requirements-api.txt
+fi
 .venv/bin/python -m pip check
 .venv/bin/python device_check.py --device CPU --out local-results/setup-cpu.json
 echo 'CPU check passed. Launch with .venv/bin/python studio.py'

@@ -16,7 +16,7 @@ python -m unittest -q
 python studio.py
 ```
 
-The Chinese-language UI opens on loopback. Use trusted single-file models only. Click **评估 INT8 量化** for a two-round comparison, or try the CLI.
+The browser opens [Model Studio](STUDIO.md) on loopback. Click **开始自动优化** and **一键部署到本机** to test the selected model. Use trusted single-file models only. For the earlier comparison below, open **双后端分析** and click **评估 INT8 量化** for a two-round comparison, or try the CLI.
 
 ```sh
 python optimize.py demo/digits.onnx --sample demo/digits.npz --classification scores > trial.json

@@ -57,7 +57,7 @@ python fast_demo.py
 
 ## 快速安装
 
-在 macOS 或 Linux 上安装 Python 3.12，解压[最新版](https://github.com/CedricMak/TurnBench/releases/latest)后，在项目目录运行以下命令。安装脚本会创建或复用 .venv，安装依赖，并用内置模型验证 CPU 推理。
+在 macOS 或 Linux 上安装 Python 3.12，解压[主分支源码 ZIP](https://github.com/CedricMak/TurnBench/archive/refs/heads/main.zip)后，在项目目录运行以下命令。安装脚本会创建或复用 .venv，安装依赖，并用内置模型验证 CPU 推理。
 
 ```sh
 sh setup.sh
@@ -155,20 +155,22 @@ python optimize.py demo/digits.onnx --sample demo/digits.npz --classification sc
 
 ## 本地 ONNX 工作台
 
+默认首页支持上传、优化、导出和本机部署，详见[模型工作台使用说明](STUDIO.md)。以下介绍「双后端分析」页面。
+
 导入自己的 ONNX 文件与可选 NPZ 输入，在 ONNX Runtime 和 OpenVINO CPU 上测量加载、预热后延迟和进程峰值 RSS，逐个检查输出。内置示例不依赖 TraceFAQ。
 
 ![本地推理对比截图](demo/studio.png)
 
-在 macOS 或 Linux 使用 Python 3.12，在仓库目录执行以下命令。浏览器会打开随机端口的本地页面。只想使用命令行时可跳过 studio.py。
+在 macOS 或 Linux 使用 Python 3.12，在仓库目录执行以下命令。浏览器会打开随机端口的本地页面。只想使用命令行时可跳过 studio.py。Intel Mac 的依赖安装命令请改用 `python -m pip install -r requirements-intel-mac.txt`。
 
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-graph.txt
+python -m pip install -r requirements-graph.txt -r requirements-api.txt
 python studio.py
 ```
 
-点击“运行双后端测试”体验内置示例。页面绑定 127.0.0.1，请只提交可信文件。文件发给本机 Python 进程，随请求结束清理临时目录。子进程提供测量隔离，无法阻止恶意模型消耗资源。按 Ctrl+C 停止。下载结果包含模型哈希、输入形状、输出名、运行库版本、每轮耗时和差异摘要，不包含输入张量。分享前请检查可能含路径的错误消息。
+打开“双后端分析”，点击“运行双后端测试”体验内置示例。页面绑定 127.0.0.1，请只提交可信文件。文件发给本机 Python 进程，随请求结束清理临时目录。子进程提供测量隔离，无法阻止恶意模型消耗资源。按 Ctrl+C 停止。下载结果包含模型哈希、输入形状、输出名、运行库版本、每轮耗时和差异摘要，不包含输入张量。分享前请检查可能含路径的错误消息。
 
 ### 用自己的模型
 

@@ -4,6 +4,20 @@
 
 **同一台 CPU，哪种配置能提高检索吞吐、满足延迟要求，又不改变返回顺序？** TurnBench 启动隔离的推理进程，逐条与原始 FP32 模型核对，展示推荐配置、复核依据和退化场景。也可以导入自己的 ONNX 模型，比较 ONNX Runtime 与 OpenVINO 的耗时、内存和量化误差。
 
+## 优化自己的模型
+
+**[下载可运行的源码 ZIP](https://github.com/CedricMak/TurnBench/archive/refs/heads/main.zip)** · [模型工作台使用说明](STUDIO.md)
+
+安装 Python 3.12 后解压。Mac 双击 `Start-TurnBench.command`，或在 macOS / Linux 的项目目录执行 `sh Start-TurnBench.command`。首次运行会安装依赖。打开后点击「开始自动优化」，再选「一键部署到本机」和「用测试样本试运行」。
+
+- 上传单文件 ONNX 和 NPZ / JSON 张量，或用文本编码器、分词器、文档和问题复核检索顺序。没有自己的模型也能试内置数字分类和水果检索示例。
+- 可选降低 P95 延迟、减少 CPU 时间或缩小模型文件。两轮复测通过才推荐更换。可以分别下载选中模型、配置、报告和独立部署包。
+- 部署只监听本机。更换版本前先试运行，部署失败会保留旧服务。检索部署包包含文档原文，请妥善保管。
+
+![选中模型缩小 53.7%，延迟和 CPU 时间同时上升，显示文件大小和速度的取舍](demo/model-studio.png)
+
+## 只看已有实验
+
 **[下载离线演示（ZIP）](https://github.com/CedricMak/TurnBench/raw/refs/heads/main/demo/TurnBench-offline.zip)**。解压后，用浏览器打开里面的 `TurnBench.html`，看到「CPU 检索性能实测」即可切换硬件、负载和四个决策案例。无需安装 Python。
 
 ![TurnBench 中文性能实验室](demo/lab.png)

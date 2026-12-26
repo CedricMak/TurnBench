@@ -24,6 +24,7 @@ Use `python -m pip install -r requirements-intel-mac.txt` on x86 macOS. For Linu
 
 | Change | Starting point | Focused test |
 | --- | --- | --- |
+| Model Studio and packaged services | `pipeline.py`, `pipeline_opt.py`, `pipeline_worker.py`, `pipeline_serve.py` | `python -m unittest test_pipeline test_pipeline_opt test_pipeline_serve test_pipeline_retrieval` |
 | Queue order or deadlines | `turn_api.py` | `python -m unittest test_api test_hybrid test_coalesce` |
 | Goal selection or exported results | `lab_agent.py`, `cpu_trials.py` | `python -m unittest test_lab test_proof` |
 | Ranking or graph transformation | `replay_core.py`, `cls_model.py` | `python -m unittest test_online test_replay` |
@@ -33,15 +34,20 @@ Before submitting code, run `python -m unittest` and `git diff --check`. The ord
 
 ## Browser regression checks
 
-The browser checks run on Linux CI, separately from the model dependencies. From the repository root, install Playwright in a development environment. Use its Chromium build or set `LOCAL_CHROME` to an installed Chrome executable and skip the browser download.
+Linux CI checks the recorded lab separately and exercises the standalone Studio ZIP with the model dependencies installed. From the repository root, install Playwright in a development environment. Use its Chromium build or set `LOCAL_CHROME` to an installed Chrome executable and skip the browser download.
 
 ```sh
 python -m pip install playwright==1.62.0
 python -m playwright install chromium
 python scripts/check_lab_ui.py
+python scripts/package_studio.py local-results/TurnBench-Studio.zip
+python -m zipfile -e local-results/TurnBench-Studio.zip local-results
+STUDIO_ROOT=local-results/TurnBench-Studio python scripts/check_studio_ui.py
 ```
 
-The test opens the HTML extracted from the shipped ZIP and checks every machine, workload, control and metric at the recorded precision. It exercises both languages and five viewport widths. In a separate offline context it serves job responses from fixtures to check cancellation, history and JSON export. This isolates UI behavior from machine speed. The Linux unit job also runs a real goal through the lab CLI.
+The Studio check runs the extracted app, compares all four downloads, deploys two versions, exercises rollback and submits a search to a small offline encoder. To test the current source tree instead, omit STUDIO_ROOT.
+
+The lab test opens the HTML extracted from the shipped ZIP and checks every machine, workload, control and metric at the recorded precision. It exercises both languages and five viewport widths. In a separate offline context it serves job responses from fixtures to check cancellation, history and JSON export. This isolates UI behavior from machine speed. The Linux unit job also runs a real goal through the lab CLI.
 
 ## Reporting a measurement
 

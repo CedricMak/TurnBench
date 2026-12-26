@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurnBench · 模型工作台</title>
+<style>
+:root{--bg:#f3f6f8;--navy:#102635;--ink:#132d3d;--muted:#536b78;--line:#d7e3e9;--teal:#007562;--mint:#e9f8f3;--blue:#2d579b;--red:#a13324;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.58 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+a,summary{color:var(--teal);text-underline-offset:3px;font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button,summary,select,input[type=checkbox]{cursor:pointer}
+button,.button,select,input:not([type=radio],[type=checkbox]){padding:10px 12px;border:1px solid #bdced8;background:white;border-radius:9px;font-size:14px;max-width:100%}
+button,.button{display:inline-block;color:var(--teal);font-weight:620;text-align:center;text-decoration:none}
+button:hover:enabled,.button:hover{background:var(--mint);border-color:#8abcd0}
+button:disabled{cursor:default;opacity:.52}
+.primary{background:var(--teal);color:#fff;border-color:transparent}
+.primary:hover:enabled{background:#005e50}
+.danger{color:var(--red);border-color:#e8c9c3}
+.danger:hover:enabled{background:#fff2ef;border-color:#df988c}
+:focus-visible{outline:3px solid #4387e7;outline-offset:3px}
+[hidden]{display:none!important}
+header{background:var(--navy);color:#edf8fc}
+main,nav{max-width:1210px;margin:auto;padding:0 28px}
+nav,.row,.brand,.tools,.pill,.check,.intro,.heading{display:flex;align-items:center}
+nav,.row,.tools,.heading{flex-wrap:wrap}
+nav{gap:24px;min-height:68px}
+.brand{gap:10px;font-size:21px;letter-spacing:-.6px}
+nav a{font-size:14px;color:#bfd3dc;text-decoration:none;font-weight:450}
+nav a:hover{text-decoration:underline}
+nav [aria-current]{font-weight:650;color:#75e7c9}
+#lang{margin-left:auto;padding:4px 12px;color:white;border:1px solid #546c79;background:transparent;font-weight:500}
+#lang:hover{background:#264253}
+main{padding-top:30px;padding-bottom:40px}
+h1,h2,h3,p,fieldset{margin:0}
+h1{font-size:clamp(25px,3vw,33px);line-height:1.3;letter-spacing:-.9px}
+h2{font-size:18px;letter-spacing:-.2px}
+h3{font-size:15px}
+p,small,.subtle,footer{font-size:13px;color:var(--muted)}
+small{display:block;margin-top:5px}
+code,pre,.number{font-family:var(--mono)}
+code{font-size:.92em}pre{font-size:12px;background:var(--navy);color:#f3f9fb;border-radius:9px;padding:13px;max-height:280px;overflow:auto;white-space:pre-wrap;margin:10px 0}
+.lede{font-size:14px;margin-top:7px}
+.grid{display:grid;grid-template-columns:364px minmax(0,1fr);align-items:start;gap:22px;margin-top:23px}
+.stack{display:grid;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 5px #14364d04}
+.heading,.row{gap:10px;justify-content:space-between}
+.heading{margin-bottom:14px}
+.tools{gap:9px}
+.pill{gap:7px;color:var(--teal);background:var(--mint);border-radius:20px;padding:5px 11px;font-size:12px;font-weight:650}
+.pill:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.pill[data-state=failed],.pill[data-state=cancelled],.warn{color:#87511c;background:#fff2dc}
+.pill[data-state=running]{background:#e9f2fe;color:var(--blue)}
+#settings,fieldset{padding:0;border:0}
+label,legend{font-size:14px;font-weight:600}
+.field{margin:16px 0;display:block}
+.field select,.field input:not([type=radio]){display:block;width:100%;margin-top:6px;font-weight:400}
+.field small,.field span.notes{font-weight:400}
+.field input[type=file]{color:var(--muted);font-size:12px;padding:8px;background:#fbfdfe;border-style:dashed}
+input::file-selector-button{cursor:pointer;color:var(--teal);padding:6px 9px;border:0;background:#e5f4f0;font:600 12px system-ui;border-radius:6px;margin-right:8px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);padding:4px;border-radius:10px}
+.tabs label{cursor:pointer;position:relative;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.tabs span{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:7px;height:100%;padding:8px 3px}
+.tabs input:checked+span{background:white;color:var(--teal);box-shadow:0 1px 4px #243c4b25}
+.tabs input:focus-visible+span{outline:3px solid #4387e7}
+.info{border-radius:9px;padding:13px 15px;background:var(--bg);font-size:13px;margin-top:13px}
+.info p{margin-top:4px}
+.check{gap:8px}
+input[type=checkbox]{flex:none;width:17px;height:17px;margin:0;accent-color:var(--teal)}
+#start,#cancel{width:100%;margin-top:18px;min-height:46px}
+#startHint{margin-top:9px}
+#results,#live{border-top:4px solid #12977d;scroll-margin-top:15px}
+#live{border-top-color:#3567c4}
+.intro{justify-content:space-between;background:var(--navy);color:#eaf6fa;gap:16px;margin-top:16px;padding:23px;border-radius:12px}
+.intro h3{font-size:18px}
+.intro p{color:#bed6de;margin-top:5px}
+.intro small{color:#75e7c9;letter-spacing:1px;font:600 12px var(--mono);margin:0 0 9px}
+.intro svg{width:110px;flex:none}
+ol{padding:0;margin:18px 0 3px;list-style:none;counter-reset:step}
+li{padding:12px 0 12px 43px;position:relative;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+li:before{counter-increment:step;content:'0' counter(step);position:absolute;top:13px;left:0;border-radius:7px;background:var(--mint);color:var(--teal);font:600 12px var(--mono);padding:7px}
+li p{margin-top:4px}
+.examples{display:flex;gap:11px 16px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:14px;margin-top:6px;border-top:1px solid var(--line)}
+#notice{position:sticky;top:8px;z-index:2;color:var(--red);border:1px solid #e7c9c3;background:#fff2ef;padding:12px 16px;border-radius:10px;margin-top:15px}
+#notice:empty{display:none}
+#progress{padding:17px 4px}
+#progress h3,#final h3{font-size:17px}
+#progress p{margin:7px 0}
+progress{display:block;width:100%;height:9px;accent-color:var(--teal);margin-top:20px}
+.callout{border-radius:10px;background:#edf8f5;padding:15px 17px;border-left:3px solid var(--teal)}
+.callout p{margin-top:6px;color:#34594e}
+.callout.held{background:#fff6e9;border-color:#c2811e}
+.callout.held p{color:#755225}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px}
+.metric{padding:11px 12px;border-radius:9px;background:var(--bg);font-size:12px;color:var(--muted)}
+.metric b{display:block;font:600 clamp(15px,1.7vw,20px)/1.45 var(--mono);color:var(--ink);margin:3px 0}
+.metric small{font-size:12px}
+.delta{font-weight:600}.good{color:var(--teal)}.bad{color:var(--red)}
+details{margin-top:15px;font-size:13px}
+summary{padding:5px 0}
+.scroll{overflow:auto;overscroll-behavior-x:contain}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:9px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+:is(td,th):first-child{text-align:left}
+.selected{background:var(--mint)}
+#exports{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.links{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:11px 0}
+.links a{font-size:13px;padding:9px 6px}
+#deploy{min-height:46px;padding-left:19px;padding-right:19px}
+#deployRow,.divider{margin-top:17px}
+.divider{padding-top:15px;border-top:1px solid var(--line)}
+#endpoint{font-size:14px}
+#test{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#query{flex:1 0 160px}
+#try{flex:0 0 auto}
+#clear{font-size:12px;padding:5px 10px}
+footer{padding:18px 0 0}
+@media(max-width:1000px){
+ .grid{grid-template-columns:325px minmax(0,1fr);gap:16px}
+ .panel{padding:17px}.links{grid-template-columns:1fr 1fr}
+ .metrics{grid-template-columns:1fr}.metric{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ .metric b{font-size:16px}.metric b,.metric .delta{text-align:right}
+}
+@media(max-width:850px){
+ main,nav{padding-left:16px;padding-right:16px}
+ nav{padding-top:14px;padding-bottom:14px;gap:12px 18px}
+ main{padding-top:20px}.grid{grid-template-columns:minmax(0,1fr);margin-top:17px}
+ .brand{font-size:18px}#lang{padding:7px 11px}
+ .stack{gap:16px}
+ #objective,#classification,#tolerance,#query{font-size:16px}
+}
+@media(max-width:580px){
+ .brand{width:100%}#lang{position:absolute;top:10px;right:16px}
+ .intro{padding:16px}.intro svg{width:68px}
+ .panel{padding:15px}.intro h3{font-size:16px}
+ #deploy,#try{width:100%}#query{flex-basis:100%}
+ nav a{font-size:13px}.links a{font-size:12px}
+}
+@media(max-width:370px){.intro svg{display:none}.tabs label{font-size:12px}}
+@media(forced-colors:active){.tabs input:checked+span{outline:2px solid Highlight}}
+</style>
+</head>
+<body>
+<header><nav>
+<strong class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 8h24M6 15h12M6 22h7" stroke="#72e6c4" stroke-width="4" stroke-linecap="round"/><path d="M24 15v11m-5-5 5 5 5-5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>TurnBench</strong>
+<a href="/studio" aria-current="page" data-en="Model Studio">模型工作台</a>
+<a id="classic" href="/classic" data-en="Runtime comparison" hidden>双后端分析</a>
+<a id="lab" href="/lab" data-en="CPU Lab" hidden>性能实验室</a>
+<button id="lang">English</button>
+</nav></header>
+<main>
+<div class="row"><h1 data-en="Optimize and serve an ONNX model">优化并部署 ONNX 模型</h1>
+<span class="pill" data-en="Local CPU only">仅在本机 CPU 运行</span></div>
+<p class="lede" data-en="Compare configurations on your samples, download the selected model or start a local API.">用自己的样本比较配置，下载选中的模型，或直接启动本机推理服务。</p>
+<p id="notice" role="alert"></p>
+<div class="grid">
+<form id="setup" class="panel">
+<fieldset id="settings" disabled>
+<legend class="heading"><h2 data-en="Experiment setup">实验设置</h2></legend>
+<div class="tabs">
+<label><input type="radio" id="source-demo" name="source" value="demo" checked><span data-en="Demo">内置示例</span></label>
+<label><input type="radio" id="source-tensor" name="source" value="tensor"><span data-en="Tensors">张量推理</span></label>
+<label><input type="radio" id="source-retrieval" name="source" value="retrieval"><span data-en="Retrieval">文档检索</span></label>
+</div>
+<div id="demo" class="info">
+<b data-en="Seven-segment digit recognition">七段数字识别</b>
+<p data-en="A small ONNX classifier and 100 synthetic images are ready. Try reducing the file size first.">已准备好小型分类模型和 100 张合成图片。初次体验可直接点击「开始自动优化」。</p>
+</div>
+<div id="files" hidden>
+<label class="field"><span data-en="Self-contained model">单文件模型</span><input id="model" type="file" accept=".onnx"><small data-en="Trusted .onnx files only, up to 256 MiB. External weights are unsupported.">仅限可信的 .onnx 文件，最大 256 MiB。请将权重保存在模型内。</small></label>
+<div class="info" id="spec" role="status" hidden></div>
+<div id="tensor">
+<label class="field"><span data-en="Benchmark inputs">测试样本</span><input id="sample" type="file" accept=".npz,.json"><small data-en="NPZ up to 256 MiB or JSON up to 8 MiB (1,048,576 values). Match the model’s input names, types and shapes.">NPZ 上限 256 MiB，或 JSON 上限 8 MiB（1,048,576 个元素）。张量名称、类型与形状须匹配模型。</small></label>
+<label class="field"><span data-en="Validation inputs (optional)">独立验证样本（可选）</span><input id="validate" type="file" accept=".npz,.json"><small data-en="Use different examples with the same input schema to check output drift.">用同一输入格式的另一组样本检查输出偏差。</small></label>
+<label class="field"><span data-en="Classification scores">分类分数输出</span><select id="classification"></select><small data-en="Select a two-dimensional scores output to require unchanged top classes.">选择二维分类分数后，还会核对每行得分最高的类别。</small></label>
+</div>
+<div id="retrieval" hidden>
+<p data-en="Use a BGE-style text encoder with its matching tokenizer.">使用 BGE 类文本编码器及与模型匹配的分词器。</p>
+<label class="field"><span data-en="Tokenizer">分词器</span><input id="tokenizer" type="file" accept=".json"><small>tokenizer.json · 16 MiB</small></label>
+<label class="field"><span data-en="Documents">文档库</span><input id="documents" type="file" accept=".json"><small data-en="2 to 2,048 documents, up to 16 MiB.">2 至 2,048 篇，最大 16 MiB。</small><code>[["id-1","文档正文"], …]</code></label>
+<label class="field"><span data-en="Queries">测试问题</span><input id="queries" type="file" accept=".json"><small data-en="4 to 128 unique queries, up to 1 MiB.">4 至 128 条不同问题，最大 1 MiB。</small><code>["问题一","问题二", …]</code></label>
+</div>
+</div>
+<label class="field"><span data-en="Optimization goal">优化目标</span><select id="objective">
+<option value="size" data-en="Smaller model file">缩小模型文件</option>
+<option value="latency" data-en="Lower P95 latency">降低 P95 延迟</option>
+<option value="cpu" data-en="Less CPU time per batch">降低每批 CPU 开销</option>
+</select><small id="objectiveNote"></small></label>
+<label class="check"><input type="checkbox" id="int8" checked><span data-en="Include a dynamic INT8 candidate">尝试动态 INT8 量化</span></label>
+<small data-en="Supported constant-weight matrix operations only. Unsupported candidates are skipped.">仅量化支持的常量权重矩阵运算。无法转换时跳过该方案。</small>
+<label class="field"><span data-en="Relative L2 limit for float outputs (%)">浮点输出相对 L2 上限（%）</span><input id="tolerance" type="number" min="0" max="100" step="any" required value="2"><small data-en="2% allows a relative L2 error of 0.02 per floating output tensor. Integers must match exactly.">填 2 表示每个浮点输出张量的相对 L2 误差不能超过 0.02。整数输出必须完全一致。</small></label>
+</fieldset>
+<button type="submit" id="start" class="primary" disabled data-en="Start optimization">开始自动优化</button>
+<button type="button" id="cancel" class="danger" hidden data-en="Cancel run">取消实验</button>
+<small id="startHint"></small>
+</form>
+
+<div class="stack">
+<section class="panel" id="live" tabindex="-1" hidden>
+<div class="heading"><h2 data-en="Local inference service">本机推理服务</h2><span class="pill" id="liveState"></span></div>
+<div class="row"><div><a id="endpoint" target="_blank" rel="noopener noreferrer"></a><small id="method"></small></div>
+<div class="tools"><button id="rollback" hidden data-en="Roll back">回滚版本</button><button id="stop" class="danger" data-en="Stop service">停止服务</button></div></div>
+<small data-en="Keep the workbench process running. Switching versions starts a new port and stops the previous service.">请保持工作台进程运行。切换版本会使用新端口，并停止旧服务。</small>
+<form id="test"><input id="query" type="text" maxlength="1024" hidden><button type="submit" id="try" class="primary"></button></form>
+<div id="response" role="status" hidden><small id="previewCaption"></small><pre tabindex="0" id="preview"></pre></div>
+</section>
+<section class="panel" id="results" tabindex="-1">
+<div class="heading"><h2 id="resultTitle" data-en="Experiment results">实验结果</h2><span class="pill" id="status" role="status"></span></div>
+<div id="welcome">
+<div class="intro">
+<div><small>ONNX &nbsp;/&nbsp; CPU</small><h3 id="guideTitle"></h3><p id="guideCopy"></p></div>
+<svg id="illustration" width="110" height="72" viewBox="0 0 110 72" fill="none" aria-hidden="true">
+<g stroke="#466472" stroke-width="6" stroke-linecap="round"><path d="M5 5H29M3 11V29M31 11V29M5 36H29M3 43V61M31 43V61M5 67H29M43 5H67M41 11V29M69 11V29M43 36H67M41 43V61M69 43V61M43 67H67M81 5H105M79 11V29M107 11V29M81 36H105M79 43V61M107 43V61M81 67H105"/></g>
+<g stroke="#79e2c6" stroke-width="6" stroke-linecap="round"><path d="M5 5H29M3 11V29M31 11V29M3 43V61M31 43V61M5 67H29M43 5H67M41 11V29M69 11V29M43 36H67M41 43V61M69 43V61M43 67H67M81 5H105M79 11V29M81 36H105M107 43V61M81 67H105"/></g>
+</svg></div>
+<ol>
+<li><b data-en="Check the inputs">核对输入</b><p data-en="Compare graph variants on the same data. Time-based goals also test CPU thread counts.">用同一批数据比较计算图，选择时间类目标时还会测试 CPU 线程设置。</p></li>
+<li><b data-en="Review the trade-offs">查看优化取舍</b><p data-en="Compare tail latency, CPU time and model size. Keep the baseline if the results do not justify a change.">同时查看尾延迟、CPU 时间和文件大小。若收益不可靠或输出偏差过大，将保留原配置。</p></li>
+<li><b data-en="Download or run locally">下载或本机部署</b><p data-en="Download the selected model and its settings, or deploy it to a new local port and send a test request.">下载选中的模型和配置，或一键启动本机服务，发送一条真实请求。</p></li>
+</ol>
+</div>
+<div id="progress" hidden><h3 id="stage"></h3><p id="detail"></p><progress id="spinner"></progress></div>
+<div id="final" hidden>
+<div id="decision" class="callout">
+<h3 id="choice"></h3>
+<p id="reason"></p><p id="context"></p>
+</div>
+<div class="metrics" id="metrics"></div>
+<small data-en="Lower is better for all three metrics. Times measure model inference per batch, excluding HTTP.">三项指标越低越好。计时针对单批模型推理，不含 HTTP 通信。</small>
+<details id="details">
+<summary data-en="Compare candidates and check validation">查看各候选配置与验证结果</summary>
+<div class="scroll" tabindex="0">
+<table>
+<thead><tr><th data-en="Graph">计算图</th><th data-en="Threads">线程</th><th>P95 (ms)</th><th>CPU (ms)</th><th data-en="Size">大小</th><th data-en="Stage">阶段</th><th data-en="Checks">核验</th></tr></thead>
+<tbody id="trials"></tbody>
+</table>
+</div>
+<small data-en="A/B values are medians across two confirmation rounds. Other rows show screening inputs, which may differ from validation inputs.">A/B 行展示两轮确认的中位数，其余行显示初筛结果。若有独立验证样本，两阶段输入可能不同。</small>
+<div id="quality" class="divider"></div>
+<small data-en="The report lists individual timings and output checks. Matching the baseline does not guarantee accuracy on new data.">报告保留逐次计时和输出检查。与基线一致不代表在新数据上也准确。</small>
+</details>
+<div id="exports">
+<div class="row"><h3 data-en="Selected artifacts">本次产物</h3><button id="clear" class="danger" data-en="Clear results">清除结果</button></div>
+<div class="links">
+<a class="button" id="download-model" download></a>
+<a class="button" id="download-config" data-en="Config · JSON" download>导出配置</a>
+<a class="button" id="download-report" data-en="Report · JSON" download>实验报告</a>
+<a class="button" id="download-bundle" data-en="Bundle · ZIP" download>部署包 ZIP</a>
+</div>
+<small id="bundleNote"></small>
+<div class="row" id="deployRow"><button class="primary" id="deploy"></button><small id="serviceNote"></small></div>
+</div>
+</div>
+</section>
+<section class="panel">
+<h2 data-en="Sample files and formats">示例与数据格式</h2>
+<p class="lede" id="examplesNote"></p>
+<div class="examples" id="tensorExamples">
+<a href="/studio/example/model" download>digits.onnx</a>
+<a href="/studio/example/sample" download>digits.npz</a>
+<a href="/studio/example/json" data-en="JSON inputs" download>JSON 样本</a>
+</div>
+<div class="examples" id="retrievalExamples" hidden>
+<a href="/studio/example/fruit" id="fruit" data-en="Fruit search · 4 files (ZIP)" download>水果检索四件套 ZIP</a>
+<a href="/studio/example/documents" download>documents.json</a>
+<a href="/studio/example/queries" download>queries.json</a>
+</div>
+<details id="encoding" hidden>
+<summary data-en="Compatible text encoders">检索模型要求</summary>
+<p data-en="Provide input_ids and attention_mask with a dynamic batch dimension. token_type_ids is optional. The tokenizer truncates to 64 tokens for dynamic lengths or to the fixed length (4 to 512).">模型须支持动态批量，输入包含 input_ids、attention_mask，可选 token_type_ids。动态序列按 64 个词元截断，静态序列使用模型长度（4 至 512）。</p>
+<p data-en="Use sentence_embedding or last_hidden_state. Three-dimensional output uses the first token. Checked candidates must preserve the top three document IDs in order, or both IDs for a two-document corpus.">输出可为 sentence_embedding 或 last_hidden_state，三维输出取首个词元。入选方案须逐题保持前三名文档及其顺序，只有两篇文档时核对前两名。</p>
+</details>
+<details id="formats"><summary data-en="Preparing tensors">如何准备张量</summary>
+<p data-en="Name each array after the corresponding model input. Include the batch dimension if declared. For a float32 input x of shape [1, 3], either of these formats works.">每个数组按模型的输入名命名，保留模型要求的批量维度。假设输入名为 x，形状为 [1, 3]，类型为 float32，可参考以下两种格式。</p>
+<pre>import numpy as np
+np.savez("sample.npz", x=np.array([[1, 2, 3]], dtype=np.float32))</pre>
+<pre>{"x": [[1, 2, 3]]}</pre>
+</details>
+</section>
+</div>
+</div>
+<footer data-en="Use trusted models and tokenizers only. Data stays local. Save downloads before closing the workbench process, which stops its services and removes temporary files.">数据仅发往本机工作台。请只使用可信模型与分词器。结束工作台进程会停止它管理的服务并清理临时文件，请提前下载所需产物。</footer>
+</main>
+<script>
+'use strict';
+const token='__TOKEN__';
+const classic=__CLASSIC__;
+const $=id=>document.getElementById(id);
+const ordered=['model','sample','validate','tokenizer','documents','queries'];
+const sources={demo:[],tensor:['model','sample','validate'],retrieval:['model','tokenizer','documents','queries']};
+const source=()=>$('setup').elements.source.value;
+const file=id=>$(id).files[0];
+const show=(id,yes)=>$(id).hidden=!yes;
+function put(id,v){
+  const el=$(id);
+  if(el.textContent!==String(v))el.textContent=v;
+}
+const add=(parent,tag,value,cls)=>{
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  node.textContent=value;
+  parent.append(node);
+  return node;
+};
+const t=(zh,en)=>english?en:zh;
+let english=false, connected=false, action='', inspecting=false, spec=null;
+let inspectAction=null, pollTimer=null, rev=0, recent=null, service=null;
+let state={job:null,active:null,rollback:false};
+const languages=[...document.querySelectorAll('[data-en]')].map(el=>[el,el.textContent]);
+const bytes=n=>n>=1048576?(n/1048576).toFixed(2)+' MiB':n>=1024?(n/1024).toFixed(2)+' KiB':n+' B';
+const ms=n=>n==null?'—':Number(n.toPrecision(4)).toString();
+function error(message){
+  put('notice',message);
+  if(message && $('notice').getBoundingClientRect().top>innerHeight) $('notice').scrollIntoView({block:'nearest'});
+}
+function messages(){
+  return {
+    latency:t('约 95% 的测试批次会在这个时间内完成。','Approximately 95% of measured batches finish in this time.'),
+    cpu:t('比较处理每批输入所用的 CPU 时间。','Compare CPU time spent processing one input batch.'),
+    size:t('只比较 ONNX 文件大小，文件缩小不一定提速。','Smaller ONNX files may still run slower.')
+  };
+}
+function configure(){
+  const mode=source(), demo=mode==='demo', retrieval=mode==='retrieval';
+  show('demo',demo);
+  show('files',!demo);
+  show('tensor',mode==='tensor');
+  show('retrieval',retrieval);
+  for(const id of ordered){
+    $(id).disabled=!sources[mode].includes(id);
+    $(id).required=!$(id).disabled && id!=='validate';
+  }
+  show('tensorExamples',!retrieval);
+  show('retrievalExamples',retrieval);
+  show('formats',!retrieval);
+  show('encoding',retrieval);
+  show('illustration',demo);
+  put('objectiveNote',messages()[$('objective').value]);
+  const tip={
+    demo:[t('先试一次数字识别模型','Start with digit recognition'),t('无需选文件。使用内置样本核对优化前后的分类结果。','Run the built-in samples to check whether optimization preserves the predicted digits.')],
+    tensor:[t('用自己的数据测量','Measure with your inputs'),t('先选模型，参考读取出的名称和维度准备张量。可另选一批数据验证结果。','Inspect the model to match tensor names and dimensions. Add a separate validation batch if available.')],
+    retrieval:[t('检查文档排序','Check retrieval order'),t('提供编码器、分词器、文档和问题，比较优化前后的检索排名。','Supply an encoder, tokenizer, documents and questions to compare ranked search results.')]
+  }[mode];
+  put('guideTitle',tip[0]); put('guideCopy',tip[1]);
+  put('examplesNote',retrieval?
+    t('初次体验可解压水果检索 ZIP，上传包内四个文件。部署后搜「香蕉」。另外两个 JSON 示例供自备的中文编码器使用。','Try the fruit ZIP. Upload its four files and search for 香蕉 after deployment. The separate JSON examples are for your own Chinese encoder.'):
+    t('下载下方分类模型和任一组样本，在「张量推理」中试用上传流程。分类分数请选择 scores。','Try the upload flow in Tensors with this classifier and either sample file. Choose scores for classification.'));
+  renderSpec();
+}
+function renderSpec(){
+  const specPanel=$('spec'), select=$('classification'), selected=select.value;
+  specPanel.replaceChildren();
+  select.replaceChildren(new Option(t('只检查数值','Numeric checks only'),''));
+  show('spec',inspecting||spec);
+  if(inspecting)add(specPanel,'b',t('正在读取模型接口…','Reading model schema…'));
+  if(!spec)return;
+  add(specPanel,'b',t('模型输入','Model inputs'));
+  for(const [name,item] of Object.entries(spec.inputs)){
+    add(specPanel,'p',name+' · '+item.dtype+' ['+item.shape.map(d=>d??'?').join(', ')+']');
+  }
+  add(specPanel,'p',t('输出 ','Outputs ')+spec.outputs.join(' · '));
+  for(const name of spec.outputs)select.add(new Option(name,name));
+  if(spec.outputs.includes(selected))select.value=selected;
+}
+function fileError(id){
+  const f=file(id);
+  if(!f)return '';
+  const ext=f.name.toLowerCase().split('.').pop();
+  const valid=['sample','validate'].includes(id)?['npz','json']:[id==='model'?'onnx':'json'];
+  const max={model:256,tokenizer:16,documents:16,queries:1}[id]??(ext==='json'?8:256);
+  if(!valid.includes(ext)||!f.size||f.size>max*1024**2){
+    return f.name+' · '+t('请选择非空文件','Expected a nonempty file')+' ('+valid.join(' / ')+', ≤ '+max+' MiB)';
+  }
+  return '';
+}
+async function request(path,body,headers={},signal){
+  const response=await fetch('/studio/'+path,{
+    method:body===undefined?'GET':'POST',body,headers:{'X-TurnBench':token,...headers},cache:'no-store',signal
+  });
+  const data=await response.json().catch(()=>null);
+  if(!response.ok || !data)throw Error(data?.error||data?.detail||'HTTP '+response.status);
+  return data;
+}
+async function inspect(){
+  inspectAction?.abort();
+  const controller=new AbortController();
+  inspectAction=controller;
+  spec=null;
+  $('classification').value='';
+  const problem=fileError('model');
+  error(problem);
+  inspecting=!!file('model') && !problem;
+  renderSpec(); controls();
+  if(!inspecting)return;
+  try{
+    const result=await request('inspect',file('model'),{},controller.signal);
+    if(controller===inspectAction)spec=result;
+  }catch(e){
+    if(controller===inspectAction)error(e.message);
+  }finally{
+    if(controller===inspectAction){
+      inspecting=false;
+      renderSpec(); controls();
+    }
+  }
+}
+function explain(reason){
+  if(!english)return reason;
+  const reasons={
+    '没有通过输出检查的候选配置，保留原始模型':'No alternative passed validation. Keeping the original model.',
+    '候选配置确认失败，保留原始模型':'Confirmation failed. Keeping the original model.',
+    '模型缩小至少 5%，两轮输出检查通过。请另看延迟变化':'At least 5% smaller with both output checks passed. Review any latency trade-off.',
+    '两轮目标指标均改善至少 5%，且 P95 退化不超过 10%':'The target improved at least 5% in each round. P95 stayed within 110% of the baseline.',
+    '文件体积未缩小 5%，保留原始模型':'No 5% size reduction. Keeping the original model.',
+    '两轮收益或延迟限制未同时满足，保留原始模型':'The two rounds did not meet all criteria. Keeping the original model.',
+    '输出误差、形状或分类结果未通过检查':'Output checks failed for numeric values, shapes or top classes.'
+  };
+  return Object.hasOwn(reasons,reason)?reasons[reason]:reason;
+}
+function result(report,job){
+  const {selected,baseline,improved,retrieval}=report;
+  $('decision').classList.toggle('held',!improved);
+  put('choice',(improved?t('选用 ','Selected '):t('保留基线 ','Keep baseline '))+selected.name);
+  put('reason',explain(report.reason));
+  const context=[report.demo?t('数字示例','Digits'):retrieval?t('文档检索','Retrieval'):t('张量推理','Tensors'),t('目标 ','Goal ')+$('objective').querySelector('[value="'+report.objective+'"]').textContent,
+    t('线程 ','Threads ')+selected.threads,t('任务 ','Run ')+job.id.slice(0,8)];
+  context.push('L2 ≤ '+ms(report.tolerance*100)+'%');
+  context.push(report.validation?t('已核对独立样本','Validation checked'):t('只核对测试输入','Benchmark inputs only'));
+  if(retrieval)context.push(retrieval.documents+t(' 篇文档',' documents'),retrieval.queries+t(' 条问题',' queries'),'Top '+retrieval.k);
+  put('context',context.join(' · '));
+  const metrics=$('metrics');
+  metrics.replaceChildren();
+  for(const [key,label,fmt] of [
+      ['p95_ms',t('P95 延迟','P95 latency'),v=>ms(v)+' ms'],
+      ['cpu_ms',t('每批 CPU 时间','CPU per batch'),v=>ms(v)+' ms'],
+      ['bytes',t('模型大小','Model size'),bytes]]){
+    const before=baseline[key],after=selected[key],delta=before?(after/before-1)*100:0;
+    const card=add(metrics,'div','','metric');
+    add(card,'span',label);
+    add(card,'b',fmt(after));
+    add(card,'small',t('原始 ','Original ')+fmt(before));
+    const changed=Math.abs(delta)>=.05;
+    add(card,'span',before?(changed?(delta>0?'+':'')+delta.toFixed(1)+'%':'≈ 0%'):'—',
+        'delta'+(changed?(delta<0?' good':' bad'):''));
+  }
+  const table=$('trials'),quality=$('quality');
+  table.replaceChildren(); quality.replaceChildren();
+  for(const trial of report.trials){
+    const row=table.insertRow();
+    if(trial.name===selected.name)row.className='selected';
+    const phase=trial.rounds?.length===3?'A/B':t('初筛','Screen');
+    for(const value of [trial.graph,trial.threads,ms(trial.p95_ms),ms(trial.cpu_ms),
+        trial.bytes==null?'—':bytes(trial.bytes),phase,trial.eligible?t('通过','Pass'):t('未通过','Fail')]){
+      row.insertCell().textContent=value;
+    }
+    if(!trial.eligible && trial.reason)add(quality,'small',trial.name+' · '+explain(trial.reason));
+  }
+  for(const skip of report.skipped??[])add(quality,'small',skip.graph+' · '+explain(skip.reason));
+  const winner=report.trials.find(r=>r.name===selected.name);
+  add(quality,'b',t('选中配置的验证结果','Selected configuration checks'));
+  for(const [phase,checks] of Object.entries(winner?.checks??{})){
+    const stage=phase==='validate'?t('验证批','Validation batch'):t('测试批','Test batch');
+    for(const [name,check] of Object.entries(checks)){
+      const values=[stage,name];
+      if(check.relative_l2!=null)values.push('L2 '+ms(100*check.relative_l2)+'%');
+      if(check.different!=null)values.push(t('元素差异 ','Changed values ')+check.different+'/'+check.total);
+      if(check.top_changes!=null)values.push(t('类别变化 ','Top class changes ')+check.top_changes+'/'+check.rows);
+      add(quality,'small',values.join(' · '));
+    }
+  }
+  if(retrieval){
+    add(quality,'small',t('每个问题的有序前 ','Ordered top ')+retrieval.k+
+      t(' 名与原模型一致。推理指标只测问题编码，未包括建索引和搜索。',' preserved for every question. Timings cover query encoding only, excluding indexing and search.'));
+  }
+  for(const name of ['model','config','report','bundle']){
+    $('download-'+name).href='/studio/file/'+encodeURIComponent(job.id)+'/'+name;
+  }
+  put('download-model',report.model_sha256===report.source_sha256?t('下载原模型','Original ONNX'):t('下载优化模型','Tuned ONNX'));
+  put('bundleNote',t('部署包包括选中模型、配置、启动脚本和依赖清单。','The ZIP includes the selected model, config, server and requirements. ')+
+      (retrieval?t('另含文档原文、分词器和索引，请妥善保存。','Includes document text, tokenizer and index. Keep it private.'):
+        t('不包含上传的样本。','Input samples are excluded.')));
+}
+function controls(){
+  const {job,active,rollback}=state;
+  const running=job?.status==='running';
+  const blocked=!connected||!!action;
+  const waiting=source()!=='demo' && inspecting;
+  $('settings').disabled=running||blocked;
+  $('start').disabled=running||blocked||waiting;
+  show('start',!running);
+  show('cancel',running);
+  show('rollback',rollback);
+  for(const id of ['cancel','stop','rollback','deploy','clear','try'])$(id).disabled=blocked;
+  const deployed=active && active.id===job?.id;
+  $('deploy').disabled=blocked||deployed;
+  put('startHint',job?.status==='complete'?
+    t('再次运行将替换本次结果，请先下载需要的文件。','Save your files first. A new run replaces these results.'):
+    t('测试会占用 CPU。测量时尽量暂停其他高负载任务。','Testing uses your CPU. Pause other heavy workloads while measuring.'));
+  put('deploy',action==='deploy'?t('正在启动并检查服务…','Starting and checking…'):
+    deployed?t('本版本已部署','Already deployed'):active?t('部署并切换版本','Deploy and switch'):t('一键部署到本机','Deploy locally'));
+  put('serviceNote',deployed?t('可在上方发送测试请求。','Test it in the service panel.'):
+    active?t('新服务通过检查后停止旧服务。','The old service stops after checks pass.'):t('仅监听 127.0.0.1，自动选择端口。','New local port on 127.0.0.1 only.'));
+  put('try',action==='try'?t('正在请求…','Sending…'):active?.mode==='retrieval'?
+    t('搜索文档','Search'):t('用测试样本试运行','Run sample request'));
+}
+function renderLive(){
+  const active=state.active;
+  show('live',active);
+  if(service!==active?.url){
+    service=active?.url;
+    show('response',false); put('preview',''); $('query').value='';
+  }
+  if(!active)return;
+  const retrieval=active.mode==='retrieval';
+  put('liveState',(retrieval?t('检索','Retrieval'):t('推理','Inference'))+' · '+active.id.slice(0,8));
+  const url=new URL(active.url);
+  if(url.protocol!=='http:' || url.hostname!=='127.0.0.1')throw Error(t('服务地址异常','Unexpected service URL'));
+  $('endpoint').href=active.url;
+  put('endpoint',url.origin);
+  put('method',retrieval?'POST /search':'POST /predict');
+  $('query').placeholder=t('输入要检索的问题','Enter your question');
+  $('query').setAttribute('aria-label',$('query').placeholder);
+  show('query',retrieval); $('query').disabled=!retrieval; $('query').required=retrieval;
+}
+function render(){
+  const job=state.job;
+  const status=connected?(action||job?.status||'idle'):'offline';
+  const labels={
+    offline:t('连接中…','Connecting…'),idle:t('准备就绪','Ready'),start:t('正在提交','Uploading'),
+    running:t('优化中','Running'),complete:t('已完成','Complete'),failed:t('实验失败','Failed'),
+    cancelled:t('已取消','Cancelled'),deploy:t('部署中','Deploying'),rollback:t('回滚中','Rolling back'),
+    try:t('测试中','Testing'),stop:t('停止中','Stopping'),cancel:t('取消中','Cancelling'),clear:t('清除中','Clearing')
+  };
+  const stages={
+    preparing:t('检查数据与模型','Preparing model and data'),
+    tuning:t('比较候选配置，复核输出','Measuring candidates and checking outputs'),
+    packaging:t('生成部署包与报告','Building the bundle and report')
+  };
+  $('status').dataset.state=status;
+  put('status',labels[status]||status);
+  show('welcome',!job&&action!=='start');
+  show('progress',(job&&job.status!=='complete') || action==='start');
+  show('final',job?.status==='complete'&&action!=='start');
+  show('spinner',job?.status==='running'||action==='start');
+  const phase=action==='start'?t('正在提交到本机工作台','Sending files to this computer'):
+    (stages[job?.stage]||labels[job?.status]||'');
+  put('stage',phase);
+  $('spinner').setAttribute('aria-label',phase);
+  put('detail',action==='start'?'':job?.error||(
+    job?.status==='cancelled'?t('可修改设置后重新开始。','Adjust your settings to try again.'):
+    t('工作台会保留任务进度。请保持本机进程运行。','You may refresh this page. Keep the local process running.')));
+  if(job?.report && job.status==='complete' && recent!==job.id){
+    result(job.report,job);
+    recent=job.id;
+  }
+  renderLive(); controls();
+}
+function schedule(){
+  clearTimeout(pollTimer);
+  pollTimer=setTimeout(sync,!connected?3500:state.job?.status==='running'?900:5000);
+}
+async function sync(){
+  const stamp=++rev;
+  try{
+    const data=await request('status');
+    if(stamp!==rev || action)return;
+    if(!connected)error('');
+    connected=true; state=data; render();
+  }catch(e){
+    if(stamp!==rev)return;
+    connected=false; controls();
+    put('status',t('连接中断','Disconnected'));
+    error(t('无法读取实验状态。请检查工作台是否仍在运行，必要时刷新页面。','Cannot read status. Check that the workbench is running and refresh the page if needed.')+' '+e.message);
+  }finally{
+    if(stamp===rev && !action)schedule();
+  }
+}
+async function submit(kind,body,headers={'Content-Type':'application/json'}){
+  if(action||!connected)return;
+  ++rev;clearTimeout(pollTimer);
+  action=kind;
+  error('');
+  if(kind==='try')show('response',false);
+  render();
+  try{
+    const data=await request(kind,body,headers);
+    if(kind==='try'){
+      put('preview',data.preview);
+      put('previewCaption',t('服务响应预览','Response preview')+' · '+ms(data.ms)+' ms');
+      show('response',true);
+    }else{
+      state=data;
+      const target=['deploy','rollback'].includes(kind)?'live':'results';
+      action=''; render();
+      if(!['clear','stop'].includes(kind)){
+        $(target).focus({preventScroll:true});
+        $(target).scrollIntoView({block:'nearest'});
+      }
+    }
+  }catch(e){error(e.message)}
+  finally{action='';render();schedule()}
+}
+$('setup').onsubmit=e=>{
+  e.preventDefault();
+  const src=source(),demo=src==='demo';
+  if(!demo && !spec){
+    error(t('请选择能正常读取的 ONNX 模型。','Choose a readable ONNX model.'));
+    return;
+  }
+  const files=ordered.map(id=>sources[src].includes(id)?file(id):null);
+  const problem=sources[src].map(fileError).find(Boolean);
+  if(problem){error(problem);return}
+  const options={
+    demo,mode:src==='retrieval'?'retrieval':'tensor',objective:$('objective').value,
+    tolerance:Number($('tolerance').value)/100,int8:$('int8').checked,
+    classification:demo?'scores':src==='tensor'?$('classification').value||null:null
+  };
+  submit('start',new Blob(files.filter(Boolean),{type:'application/octet-stream'}),{
+    'X-Parts':JSON.stringify(files.map(f=>f?.size||0)),
+    'X-Options':encodeURIComponent(JSON.stringify(options))
+  });
+};
+for(const id of ['cancel','deploy','clear','stop','rollback']){
+  $(id).onclick=()=>{
+    const target=['rollback','stop'].includes(id)?state.active:state.job;
+    if(!target)return;
+    if(id==='clear' && !confirm(t('清除当前实验和未下载的产物？已部署的服务会继续运行。','Clear these results and unsaved files? Running services are unaffected.')))return;
+    if(id==='stop' && state.rollback && !confirm(t('停止服务并移除回滚版本？','Stop the service and discard the rollback version?')))return;
+    submit(id,JSON.stringify({id:target.id}));
+  };
+}
+$('test').onsubmit=e=>{
+  e.preventDefault();
+  const {id,mode}=state.active;
+  const args={id};
+  if(mode==='retrieval'){
+    args.query=$('query').value.trim();
+    if(!args.query){error(t('请输入问题。','Enter a question.'));return}
+  }
+  submit('try',JSON.stringify(args));
+};
+for(const radio of document.querySelectorAll('[name=source]')){
+  radio.onchange=()=>{
+    error('');
+    $('objective').value=source()==='demo'?'size':'latency';
+    configure(); controls();
+  };
+}
+$('objective').onchange=()=>put('objectiveNote',messages()[$('objective').value]);
+$('model').onchange=inspect;
+for(const id of ordered.slice(1))$(id).onchange=()=>error(fileError(id));
+$('lang').onclick=()=>{
+  english=!english;
+  document.documentElement.lang=english?'en':'zh-CN';
+  document.title=t('TurnBench · 模型工作台','TurnBench · Model Studio');
+  put('lang',t('English','中文'));
+  for(const [el,zh] of languages)el.textContent=t(zh,el.dataset.en);
+  recent=null; configure(); render();
+};
+show('classic',classic);
+show('lab',!classic);
+configure(); render(); sync();
+</script>
+</body>
+</html>
