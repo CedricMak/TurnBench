@@ -29,6 +29,8 @@ CONFIGS = {'ort': ('ort', 'fifo'), 'ov': ('ov', 'fifo'),
            'cls': ('ov-cls', 'fifo'), 'length': ('ov-cls', 'length')}
 TUNED = {'ort': ('ort', 'fifo'), 'tail': ('ort-cls', 'fifo'),
          'threads': ('ort', 'fifo'), 'both': ('ort-cls', 'fifo')}
+PACKED = {'ort': ('ort', 'fifo'), 'tail': ('ort-cls', 'fifo'),
+          'packed': ('ort-packed', 'fifo'), 'passive': ('ort-passive', 'fifo')}
 LEVELS = (1, 8, 32, 64)
 LIMIT = 16
 CAPACITY = 128
@@ -91,7 +93,9 @@ def validate_health(health, backend, dispatch, threads, require_intel):
     runtime = health['runtime']
     if backend.startswith('ort'):
         if (runtime['providers'] != ['CPUExecutionProvider'] or runtime['threads'] != threads
-                or runtime['cls_only'] != (backend == 'ort-cls')):
+                or runtime['cls_only'] != (backend != 'ort')
+                or runtime['packed'] != (backend in ('ort-packed', 'ort-passive'))
+                or runtime['spin'] != (backend != 'ort-passive')):
             raise ValueError('Expected ORT CPU')
     else:
         if runtime['devices'] != ['CPU'] or runtime['cls_only'] != (backend == 'ov-cls'):
@@ -248,7 +252,7 @@ def high_water(process):
     return None
 
 
-async def study(root, bundle, require_intel, progress, tune=False):
+async def study(root, bundle, require_intel, progress, tune=False, packed=False):
     from ordered_replay import cpu_name
     if require_intel:
         import openvino as ov
@@ -259,7 +263,14 @@ async def study(root, bundle, require_intel, progress, tune=False):
                   inputs=files, httpx=httpx.__version__, psutil=psutil.__version__, queries=len(cases),
                   threads=2, openblas=1, warm_queries=len(warm), workers=[])
     report.update(uvicorn=uvicorn.__version__, transport='IPv4 TCP_NODELAY asyncio')
-    configs = TUNED if tune else CONFIGS
+    configs = TUNED if tune else PACKED if packed else CONFIGS
+    if packed:
+        from packed_bench import audit
+        report['packing'] = audit(root, bundle)
+        if not report['packing']['passed']:
+            report['passed'] = False
+            return report
+        progress(report)
     if tune:
         from thread_study import calibrate
         report['tuning'] = calibrate(root, bundle)
@@ -293,12 +304,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root', type=Path, default=Path('local-results/t2'))
     p.add_argument('--bundle', type=Path, default=Path('local-results/api'))
-    p.add_argument('--tune', action='store_true', help='Compare ORT thread counts and final-layer CLS')
+    group = p.add_mutually_exclusive_group()
+    group.add_argument('--packed', action='store_true', help='Audit and measure padding removal')
+    group.add_argument('--tune', action='store_true', help='Compare ORT thread counts and final-layer CLS')
     p.add_argument('--out', type=Path)
     p.add_argument('--require-intel', action='store_true')
     args = p.parse_args()
     if not args.out:
-        args.out = Path('local-results/tuned.json' if args.tune else 'local-results/online.json')
+        name = 'tuned' if args.tune else 'packed' if args.packed else 'online'
+        args.out = Path('local-results')/(name+'.json')
     if os.getenv('OPENBLAS_NUM_THREADS') != '1' or os.name != 'posix':
         p.error('Set OPENBLAS_NUM_THREADS=1 before running on Linux or macOS')
     if (args.out.suffix != '.json' or any(args.out.resolve().is_relative_to(d.resolve())
@@ -309,7 +323,7 @@ def main():
 
     def save(data):
         pending.write_text(json.dumps(data, allow_nan=False, separators=(',',':'))+'\n')
-    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune))
+    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune, args.packed))
     save(result)
     pending.replace(args.out)
     return int(not result['passed'])

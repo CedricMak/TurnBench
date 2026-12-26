@@ -23,7 +23,7 @@ from replay_core import ArrivalPolicy, encode, rank, replay
 from t2_prepare import digest
 
 LOG = logging.getLogger('turnbench')
-BACKENDS = ('ort', 'ort-cls', 'ov', 'ov-cls')
+BACKENDS = ('ort', 'ort-cls', 'ort-packed', 'ort-passive', 'ov', 'ov-cls')
 DISPATCH = ('fifo', 'length')
 MODES = ('fp', 'adaptive', 'switch', 'auto')
 
@@ -79,7 +79,9 @@ class Retriever:
         self.disabled = {}
         self.audits = {}
         self.calls = {}
-        engine = Engine(directory, 'ort', threads=threads) if backend.startswith('ort') else None
+        engine = None
+        if backend.startswith('ort'):
+            engine = Engine(directory, 'ort', threads=threads, spin=backend != 'ort-passive')
         if mode == 'auto':
             path = directory/'profile.json'
             if digest(path) != meta['files']['profile.json']:
@@ -113,17 +115,18 @@ class Retriever:
         self.tok.enable_truncation(max_length=64)
         if engine is not None:
             path = directory/'fp32.onnx'
-            if backend == 'ort-cls':
+            packed = backend in ('ort-packed', 'ort-passive')
+            if backend != 'ort':
                 from cls_model import checked
                 from model_assets import FILES
                 for name in ('fp32.onnx', 'tokenizer.json'):
                     if meta['files'][name] != FILES[name][1]:
                         raise ValueError('CLS path requires the pinned BGE model and tokenizer')
-                path = checked(directory)
+                path = checked(directory, packed)
             self.fp = engine.compile(str(path))
             self.runtime = dict(version=engine.version, providers=self.fp.get_providers(),
                                 threads=self.fp.get_session_options().intra_op_num_threads,
-                                cls_only=backend == 'ort-cls')
+                                cls_only=backend != 'ort', packed=packed, spin=backend != 'ort-passive')
             if self.runtime['providers'] != ['CPUExecutionProvider']:
                 raise ValueError('Expected CPUExecutionProvider')
         else:

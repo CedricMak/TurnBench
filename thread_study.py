@@ -45,7 +45,7 @@ def reference(path, feeds, index):
 
 
 def run(path, key, count, feeds, index, refs):
-    engine = Engine(path.parent, 'ort', threads=count)
+    engine = Engine(path.parent, 'ort', threads=count, spin=key != 'ort-passive')
     session = engine.compile(str(path))
     if session.get_providers() != ['CPUExecutionProvider']:
         raise ValueError('Unexpected ORT provider')
@@ -57,7 +57,7 @@ def run(path, key, count, feeds, index, refs):
         start = perf_counter_ns()
         tensor, ids, _ = rank(session, feed, index)
         times.append((perf_counter_ns()-start)/1e6)
-        width = 1 if key == 'ort-cls' else feed['input_ids'].shape[1]
+        width = 1 if key != 'ort' else feed['input_ids'].shape[1]
         if tensor.shape != (len(expected), width, 512) or tensor.dtype != np.float32:
             raise ValueError('Unexpected graph output')
         a = vectors.astype(np.float64)

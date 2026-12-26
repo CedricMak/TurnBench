@@ -3,7 +3,7 @@ import numpy as np
 
 
 class Engine:
-    def __init__(self, root, runtime, *, threads=2):
+    def __init__(self, root, runtime, *, threads=2, spin=True):
         if not 1 <= threads <= 64:
             raise ValueError("Expected 1..64 CPU threads")
         self.root = root
@@ -14,6 +14,8 @@ class Engine:
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = threads
             opts.inter_op_num_threads = 1
+            if not spin:
+                opts.add_session_config_entry('session.intra_op.allow_spinning', '0')
             self.compile = lambda path: ort.InferenceSession(
                 path, opts, providers=['CPUExecutionProvider'])
             self.run = lambda s, j, x: s.run(j['outputs'], x)[0]

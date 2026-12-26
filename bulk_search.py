@@ -20,7 +20,7 @@ from t2_prepare import digest
 BATCH = 16
 WINDOW = 64
 WIDTHS = (16, 24, 32, 64)
-BACKENDS = ('ort', 'ort-cls', 'ov', 'ov-static')
+BACKENDS = ('ort', 'ort-cls', 'ort-packed', 'ov', 'ov-static')
 
 
 def build(documents, cache, directory):
@@ -65,10 +65,10 @@ class Runtime:
         if not 1 <= threads <= 64 or (backend.startswith('ov') and threads != 2):
             raise ValueError('Use 1..64 threads for ORT or 2 for OpenVINO')
         self.threads = threads
-        self.cls_only = backend == 'ort-cls'
+        self.cls_only = backend in ('ort-cls', 'ort-packed')
         if self.cls_only:
             from cls_model import checked
-            path = checked(path.parent)
+            path = checked(path.parent, backend == 'ort-packed')
         self.path, self.backend, self.core = path, backend, core
         self.models, self.loads = {}, {}
         self.static = backend == 'ov-static'
