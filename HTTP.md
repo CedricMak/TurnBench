@@ -1,5 +1,7 @@
 # Local retrieval service
 
+[Optimized native and Docker launch options, thread budgets and latency trade-offs](ONLINE.md)
+
 Use Python 3.12 and Docker with Compose v2 or newer. From an extracted release or checkout, run
 
 ```sh

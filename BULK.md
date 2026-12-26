@@ -1,5 +1,7 @@
 # Offline CPU search for variable-length queries
 
+[Packed ORT export and verified offline usage](ONLINE.md#run-the-experiments)
+
 [中文操作与结论](#中文操作与结论) · [Bulk protocol](BULK_PROTOCOL.md) · [Mixed precision protocol](MIXED_PROTOCOL.md)
 
 Search your own documents without a server. The CLI reads UTF-8 text, one query per line. It buffers at most 64 queries, runs groups of 16 and writes JSONL in original order. Default search uses FP32 ONNX Runtime CPU in input order. Use a new bundle directory for each corpus. Only the initial build needs the pinned BGE model and tokenizer downloads.

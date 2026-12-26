@@ -8,6 +8,21 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 [Intel CPU 实测与 896 条 T2 查询复测](VALIDATION.md#中文结论) · T2 的 adaptive 和 switch 模式默认在 k 大于 1 时使用 FP32。
 
+## 高并发 FP32 检索
+
+[实测与启动](ONLINE.md#中文说明) · [交互报告](cpu-online.html) · [实验设计](ONLINE_PROTOCOL.md) · [原始数据](evidence/epyc-steady.json)
+
+在有 9 个可用逻辑 CPU 的 AMD EPYC 环境中，64 个客户端独立复用连接时，8 线程优化配置的吞吐量从基线的 202.64 提高到 **441.22 请求/秒**，P95 从 408.60 降至 162.76 毫秒。单连接稍慢，另一次共享连接池实测中 32 并发的 P95 升高。常规服务保留原模型。
+
+![不同并发下的吞吐量与 P95](demo/online.svg)
+
+在项目根目录用 Python 3.12 运行以下命令。首次下载模型，在 6 篇演示文档上核对 48 条查询后，打开[本地检索](http://127.0.0.1:18771/)。按 Ctrl+C 退出。交互报告可直接用浏览器离线打开。
+
+```sh
+python -m pip install -r requirements-graph.txt -r requirements-api.txt
+python fast_demo.py
+```
+
 ## 离线批量检索
 
 [建立索引与实测自己的语料](BULK.md#中文操作与结论) · [原始计时](evidence/epyc-bulk.json) · [混合精度筛选](MIXED_PROTOCOL.md)

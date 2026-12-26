@@ -6,6 +6,21 @@ Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBenc
 
 [Intel CPU measurements and 896 held-out T2 queries](VALIDATION.md) · T2 adaptive and switch modes now default to FP32 for k above one.
 
+## Faster FP32 search under sustained load
+
+[Results and setup](ONLINE.md) · [Offline interactive report](cpu-online.html) · [Study design](ONLINE_PROTOCOL.md) · [Raw timings](evidence/epyc-steady.json)
+
+On an AMD EPYC guest with nine available CPUs, the packed eight-thread worker reached **441.22 queries/s** at 64 persistent clients, up from 202.64 for two-thread ORT. P95 fell from 408.60 to 162.76 ms. One persistent client was slower. In the separate shared-pool test, P95 rose at 32 clients. The standard service still starts with the original graph.
+
+![CPU throughput and latency by concurrency](demo/online.svg)
+
+Try the optimized six-document demo with Python 3.12. The first run downloads the pinned model. It checks 48 queries against the original graph before opening the [local service](http://127.0.0.1:18771/). Stop with Ctrl+C.
+
+```sh
+python -m pip install -r requirements-graph.txt -r requirements-api.txt
+python fast_demo.py
+```
+
 ## Search a file of queries offline
 
 [Build an index and compare CPU backends](BULK.md) · [Raw T2 results](evidence/epyc-bulk.json) · [Mixed precision screen](MIXED_PROTOCOL.md)

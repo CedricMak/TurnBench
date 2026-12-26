@@ -255,14 +255,16 @@ def high_water(process):
 async def persistent(http, process, cases, concurrency, warm):
     async with AsyncExitStack() as stack:
         clients = [await stack.enter_async_context(client(http.base_url.port)) for _ in range(concurrency)]
+
         async def prepare(conn, q):
             (await conn.get('/health')).raise_for_status()
             await send(conn, q)
+
         await asyncio.gather(*(prepare(conn, warm[i % len(warm)]) for i, conn in enumerate(clients)))
         return await measure(http, process, cases, concurrency, clients)
 
 
-async def study(root, bundle, require_intel, progress, tune=False, packed=False, scale=False, steady=False):
+async def study(root, bundle, require_intel, progress, experiment):
     from ordered_replay import cpu_name
     if require_intel:
         import openvino as ov
@@ -273,8 +275,11 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False,
                   inputs=files, httpx=httpx.__version__, psutil=psutil.__version__, queries=len(cases),
                   threads=2, openblas=1, warm_queries=len(warm), workers=[])
     report.update(uvicorn=uvicorn.__version__, transport='IPv4 TCP_NODELAY asyncio')
-    configs = CONFIGS
-    if scale or steady:
+    configs = {'live': CONFIGS, 'tuned': TUNED, 'packed': PACKED, 'scale': SCALE,
+               'steady': {k: SCALE[k] for k in ('ort', 'passive8')}}[experiment]
+    report['experiment'] = experiment
+    steady = experiment == 'steady'
+    if experiment in ('scale', 'steady'):
         from cls_model import checked
         from thread_study import available
         if available() < 8:
@@ -282,22 +287,16 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False,
         derived = checked(bundle, True)
         report['inputs'][derived.name] = digest(derived)
         report['available'] = available()
-        configs = SCALE
         if steady:
             report['persistent'] = True
-            configs = {k: SCALE[k] for k in ('ort', 'passive8')}
-    elif packed:
-        configs = PACKED
-    elif tune:
-        configs = TUNED
-    if packed:
+    elif experiment == 'packed':
         from packed_bench import audit
         report['packing'] = audit(root, bundle)
         if not report['packing']['passed']:
             report['passed'] = False
             return report
         progress(report)
-    if tune:
+    elif experiment == 'tuned':
         from thread_study import calibrate
         report['tuning'] = calibrate(root, bundle)
         if not report['tuning']['passed']:
@@ -312,7 +311,7 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False,
         rotate = block % len(keys)
         for key in keys[rotate:]+keys[:rotate]:
             threads = report['tuning']['selected'] if key in ('threads', 'both') else 2
-            if (scale or steady) and key != 'ort':
+            if key.startswith('passive') and key != 'passive':
                 threads = int(key.removeprefix('passive'))
             async with worker(bundle, *configs[key], threads, require_intel) as (http, process, info):
                 for i in range(0, len(warm), 8):
@@ -339,17 +338,20 @@ def main():
     p.add_argument('--root', type=Path, default=Path('local-results/t2'))
     p.add_argument('--bundle', type=Path, default=Path('local-results/api'))
     group = p.add_mutually_exclusive_group()
-    group.add_argument('--steady', action='store_true', help='Use preconnected clients for 512 rows')
-    group.add_argument('--scale', action='store_true', help='Compare 4, 6 and 8 passive threads with ORT')
-    group.add_argument('--packed', action='store_true', help='Audit and measure padding removal')
-    group.add_argument('--tune', action='store_true', help='Compare ORT thread counts and final-layer CLS')
+    p.set_defaults(experiment='live')
+    group.add_argument('--steady', dest='experiment', action='store_const', const='steady',
+                       help='Use preconnected clients for 512 rows')
+    group.add_argument('--scale', dest='experiment', action='store_const', const='scale',
+                       help='Compare 4, 6 and 8 passive threads with ORT')
+    group.add_argument('--packed', dest='experiment', action='store_const', const='packed',
+                       help='Audit and measure padding removal')
+    group.add_argument('--tune', dest='experiment', action='store_const', const='tuned',
+                       help='Compare ORT thread counts and final-layer CLS')
     p.add_argument('--out', type=Path)
     p.add_argument('--require-intel', action='store_true')
     args = p.parse_args()
     if not args.out:
-        name = next((k for k in ('steady', 'scale', 'tune', 'packed') if getattr(args, k)), 'online')
-        if name == 'tune':
-            name = 'tuned'
+        name = 'online' if args.experiment == 'live' else args.experiment
         args.out = Path('local-results')/(name+'.json')
     if os.getenv('OPENBLAS_NUM_THREADS') != '1' or os.name != 'posix':
         p.error('Set OPENBLAS_NUM_THREADS=1 before running on Linux or macOS')
@@ -361,7 +363,7 @@ def main():
 
     def save(data):
         pending.write_text(json.dumps(data, allow_nan=False, separators=(',',':'))+'\n')
-    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune, args.packed, args.scale, args.steady))
+    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.experiment))
     save(result)
     pending.replace(args.out)
     return int(not result['passed'])

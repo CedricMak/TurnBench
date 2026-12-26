@@ -1,5 +1,7 @@
 # TurnBench 本地检索服务
 
+[高并发原生服务、Docker 启动方式、线程预算和延迟变化](ONLINE.md#中文说明)
+
 安装 Python 3.12 和 Docker（包含 Compose），从项目根目录运行：
 
 ```sh
