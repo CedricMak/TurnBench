@@ -23,6 +23,8 @@ from replay_core import ArrivalPolicy, encode, rank, replay
 from t2_prepare import digest
 
 LOG = logging.getLogger('turnbench')
+BACKENDS = ('ort', 'ov', 'ov-cls')
+DISPATCH = ('fifo', 'length')
 MODES = ('fp', 'adaptive', 'switch', 'auto')
 
 
@@ -57,8 +59,17 @@ class BatchSearch(BaseModel):
         return values
 
 
+def validate_config(mode, backend, dispatch):
+    if mode not in MODES or backend not in BACKENDS or dispatch not in DISPATCH:
+        raise ValueError('Invalid serving mode, backend or dispatch')
+    if mode != 'fp' and (backend != 'ort' or dispatch != 'fifo'):
+        raise ValueError('OpenVINO and length dispatch require FP32 mode')
+
+
 class Retriever:
-    def __init__(self, directory, mode):
+    def __init__(self, directory, mode, backend='ort'):
+        validate_config(mode, backend, 'fifo')
+        self.input_stats = None
         meta = json.loads((directory/'manifest.json').read_text())
         use_quant = mode in ('adaptive', 'switch')
         self.profile = None
@@ -66,7 +77,7 @@ class Retriever:
         self.disabled = {}
         self.audits = {}
         self.calls = {}
-        engine = Engine(directory, 'ort')
+        engine = Engine(directory, 'ort') if backend == 'ort' else None
         if mode == 'auto':
             path = directory/'profile.json'
             if digest(path) != meta['files']['profile.json']:
@@ -98,7 +109,15 @@ class Retriever:
         self.tok = Tokenizer.from_file(str(directory/'tokenizer.json'))
         self.tok.enable_padding()
         self.tok.enable_truncation(max_length=64)
-        self.fp = engine.compile(str(directory/'fp32.onnx'))
+        if backend == 'ort':
+            self.fp = engine.compile(str(directory/'fp32.onnx'))
+            self.runtime = dict(version=engine.version, providers=self.fp.get_providers())
+            if self.runtime['providers'] != ['CPUExecutionProvider']:
+                raise ValueError('Expected CPUExecutionProvider')
+        else:
+            from cpu_runtime import OpenVINOQuery
+            self.fp = OpenVINOQuery(directory/'fp32.onnx', cls_only=backend == 'ov-cls')
+            self.runtime = self.fp.meta
         self.quant = None
         self(['启动检查'], False)
         if use_quant:
@@ -138,6 +157,7 @@ class Retriever:
         return size in self.approved and k <= self.profile['k']
 
     def __call__(self, queries, adaptive):
+        self.input_stats = None
         feed = encode(self.tok, queries)
         if adaptive and self.profile is not None:
             order, mask = self.checked(feed, len(queries))
@@ -146,7 +166,9 @@ class Retriever:
         elif adaptive:
             _, order, mask = replay(self.fp, self.quant, feed, self.index, self.threshold)
         else:
-            _, order, _ = rank(self.fp, feed, self.index)
+            tensor, order, _ = rank(self.fp, feed, self.index)
+            mask_in = feed['attention_mask']
+            self.input_stats = (int(mask_in.sum()), mask_in.size, tensor.nbytes)
             mask = np.zeros(len(queries), dtype=bool)
         return [([self.ids[i] for i in ids], bool(flag))
                 for ids, flag in zip(order, mask, strict=True)]
@@ -161,10 +183,56 @@ class Pending:
     future: asyncio.Future
     group: object = None
     force_fp32: bool = False
+    deferred: bool = False
+
+
+def take_ready(queue, limit, dispatch, now):
+    """Dispatch immediately. An isolated /batch is always a hard boundary."""
+    first = queue[0]
+    bound = limit * 2 if dispatch == 'length' and first.group is None else limit
+    candidates = []
+    while queue and len(candidates) < bound and queue[0].group is first.group:
+        job = queue.popleft()
+        if job.future.done():
+            continue
+        if now >= job.deadline:
+            job.future.set_exception(TimeoutError())
+        else:
+            candidates.append(job)
+    if len(candidates) <= limit:
+        return candidates
+    # The overflow from a two-batch window fits in one batch. Once skipped,
+    # all remaining rows must run at the next dispatch, even after cancellation.
+    if (any(j.deferred for j in candidates) or
+            min(j.deadline for j in candidates)-now <= .05):
+        chosen = set(range(limit))
+    else:
+        # Avoid running the tokenizer on the event loop. This proxy targets
+        # Chinese BGE queries. The model still receives the real tokenization.
+        lengths = [min(64, len(j.query)+2) for j in candidates]
+        # Compare FIFO with the shortest and longest feasible groups.
+        # The first arrival stays in this batch, even if it is an outlier.
+        def slots(group):
+            rest = set(range(len(lengths))) - group
+            return (limit * max(lengths[i] for i in group) +
+                    len(rest) * max(lengths[i] for i in rest))
+
+        order = sorted(range(1, len(lengths)), key=lengths.__getitem__)
+        fifo = set(range(limit))
+        chosen = min((fifo, {0, *order[:limit-1]}, {0, *order[len(order)-limit+1:]}),
+                     key=slots)
+        if chosen != fifo:
+            for i, job in enumerate(candidates):
+                if i not in chosen:
+                    job.deferred = True
+    queue.extendleft(candidates[i] for i in reversed(range(len(candidates))) if i not in chosen)
+    return [j for i, j in enumerate(candidates) if i in chosen]
 
 
 class Scheduler:
-    def __init__(self, infer, mode, capacity, limit):
+    def __init__(self, infer, mode, capacity, limit, dispatch='fifo'):
+        validate_config(mode, 'ort', dispatch)
+        self.dispatch = dispatch
         if mode not in MODES or not 1 <= capacity <= 4096 or not 1 <= limit <= 32:
             raise ValueError('Invalid mode, queue capacity or batch size')
         self.infer, self.mode, self.limit = infer, mode, limit
@@ -187,6 +255,14 @@ class Scheduler:
                 lambda: sum(s <= min(limit, capacity) for s in self.infer.approved.copy()))
             Gauge('turnbench_auto_disabled', 'Disabled batch sizes', registry=self.registry).set_function(
                 lambda: len(self.infer.disabled))
+        self.compute = Histogram('turnbench_inference_seconds', 'Worker dispatch through ranking',
+                                 registry=self.registry)
+        self.deferred = Counter('turnbench_deferred', 'Rows served after a length-based deferral',
+                                registry=self.registry)
+        self.tokens = Counter('turnbench_fp_tokens', 'Non-padding FP32 input tokens', registry=self.registry)
+        self.slots = Counter('turnbench_fp_slots', 'FP32 input positions with padding', registry=self.registry)
+        self.output_bytes = Counter('turnbench_fp_output_bytes', 'FP32 output bytes exposed to Python',
+                                    registry=self.registry)
         self.task = asyncio.create_task(self.consume())
 
     async def search(self, req, timeout):
@@ -227,6 +303,8 @@ class Scheduler:
             raise HTTPException(503, 'Inference failed') from None
         finally:
             for job in pending:
+                if not job.future.done():
+                    job.future.cancel()
                 if job.future.cancelled() and job in self.queue:
                     self.queue.remove(job)
             self.elapsed.observe(monotonic()-start)
@@ -237,19 +315,12 @@ class Scheduler:
                 self.wake.clear()
                 await self.wake.wait()
                 continue
-            items = [self.queue.popleft()]
-            while self.queue and len(items) < self.limit and self.queue[0].group is items[0].group:
-                items.append(self.queue.popleft())
-            live = []
             now = monotonic()
-            for job in items:
-                if job.future.done():
-                    continue
-                if now >= job.deadline:
-                    job.future.set_exception(TimeoutError())
-                else:
-                    live.append(job)
-                    self.wait.observe(monotonic()-job.arrival)
+            live = take_ready(self.queue, self.limit, self.dispatch, now)
+            for job in live:
+                self.wait.observe(now-job.arrival)
+                if job.deferred:
+                    self.deferred.inc()
             if not live:
                 continue
             adaptive = self.mode == 'adaptive' or (
@@ -260,8 +331,15 @@ class Scheduler:
                 adaptive = self.infer.allows(len(live), max(j.k for j in live))
             self.active.set(len(live))
             self.batches.observe(len(live))
+            dispatch_start = monotonic()
             try:
                 outputs = await asyncio.to_thread(self.infer, [j.query for j in live], adaptive)
+                stats = getattr(self.infer, 'input_stats', None)
+                if stats is not None and not adaptive:
+                    tokens, slots, output_bytes = stats
+                    self.tokens.inc(tokens)
+                    self.slots.inc(slots)
+                    self.output_bytes.inc(output_bytes)
                 if len(outputs) != len(live):
                     raise RuntimeError('Output count mismatch')
                 now = monotonic()
@@ -282,6 +360,7 @@ class Scheduler:
                     if not job.future.done():
                         job.future.set_exception(RuntimeError('Inference failed'))
             finally:
+                self.compute.observe(monotonic()-dispatch_start)
                 self.active.set(0)
 
     async def close(self):
@@ -310,13 +389,16 @@ class BodyLimit:
         return await self.app(scope, bounded, send)
 
 
-def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000):
+def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000,
+               backend='ort', dispatch='fifo'):
+    validate_config(mode, backend, dispatch)
+
     @asynccontextmanager
     async def lifespan(app):
         if not 1 <= timeout_ms <= 60000:
             raise ValueError('Invalid timeout')
-        model = infer or Retriever(Path(os.getenv('TURN_BUNDLE', 'local-results/api')), mode)
-        scheduler = Scheduler(model, mode, capacity, limit)
+        model = infer or Retriever(Path(os.getenv('TURN_BUNDLE', 'local-results/api')), mode, backend)
+        scheduler = Scheduler(model, mode, capacity, limit, dispatch)
         app.state.scheduler = scheduler
         try:
             yield
@@ -349,7 +431,8 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000):
         ids = getattr(scheduler.infer, 'ids', [])
         demo = ids == ['restore', 'export', 'search', 'share', 'sync', 'storage']
         return dict(ready=True, mode=mode, queue=capacity, batch_limit=min(limit, capacity), timeout_ms=timeout_ms,
-                    documents=len(ids), demo=demo)
+                    documents=len(ids), demo=demo, backend=backend, dispatch=dispatch,
+                    runtime=getattr(scheduler.infer, 'runtime', {}))
 
     @api.get('/profile')
     async def profile():
@@ -377,4 +460,5 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000):
 
 
 app = create_app(mode=os.getenv('TURN_MODE', 'fp'), capacity=int(os.getenv('TURN_QUEUE', '64')),
-                 limit=int(os.getenv('TURN_BATCH', '32')), timeout_ms=int(os.getenv('TURN_TIMEOUT_MS', '1000')))
+                 limit=int(os.getenv('TURN_BATCH', '32')), timeout_ms=int(os.getenv('TURN_TIMEOUT_MS', '1000')),
+                 backend=os.getenv('TURN_BACKEND', 'ort'), dispatch=os.getenv('TURN_DISPATCH', 'fifo'))

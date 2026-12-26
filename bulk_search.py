@@ -14,7 +14,7 @@ from tokenizers import Tokenizer
 from model_assets import FILES, fetch
 from replay_core import normalize, stable_topk
 from seed_bundle import make_index
-from shape_bench import compile_cpu, compile_ort
+from cpu_runtime import compile_cpu, compile_ort
 from t2_prepare import digest
 
 BATCH = 16

@@ -28,3 +28,29 @@ selection or production claims in this experiment.
   An execution/configuration error invalidates the run. A performance change
   is descriptive only. Preserve slower cases. Test deadline, overload,
   cancellation, forced reference, batch isolation and shutdown separately.
+
+### Transport check and second experiment (before the corrected runs)
+
+An exploratory run with Uvicorn 0.58.0's CLI `--fd` used a Unix-family
+wrapper for an inherited TCP socket. It incurred a roughly 40 ms delay on
+small responses. Discard its timings. Start workers with an explicit IPv4
+TCP socket, TCP_NODELAY and the asyncio loop for **every** measured path.
+The change corrects the harness. It earns no performance credit.
+
+A second four-arm study uses the same rotation, workload, limits and quality
+checks. Compare original ORT and a pinned BGE final-layer rewrite, each with
+two threads and with the same calibrated thread count. Keep FIFO. The rewrite
+retains every key and value but computes the final query and residual only
+for token zero. It must preserve ordered top tens and normalized CLS vectors
+(relative L2 per row at most 0.02) on calibration and regression. Report
+regressions. Never select on regression results.
+
+Screen ORT with 1, 2, 4, 6 and 8 threads up to the CPU affinity count, on
+the first 128 calibration queries in fixed batches of 16. Measure both graphs
+in three passes, reverse order on the second. One untimed warm batch per
+session. Include inference, checks for finite output, normalization, dense
+search and ranking. Exclude loading and tokenization. Select the non-baseline
+thread count with the lowest median batch latency for the rewrite among
+correct pairs (lower P95 then fewer threads break ties). Compare against
+two threads even if the selected alternative is slower. Include peak RSS of
+each live HTTP worker. Use original ORT and full stable sorting as reference.

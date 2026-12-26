@@ -9,6 +9,7 @@ from time import perf_counter_ns
 import numpy as np
 from tokenizers import Tokenizer
 
+from cpu_runtime import SETTINGS, compile_cpu, compile_ort
 from intel_retrieval import verify
 from model_assets import fetch
 from replay_core import encode, normalize, stable_topk
@@ -18,38 +19,6 @@ KEYS = ('ort', 'dynamic', 'static')
 ORDERS = tuple(permutations(KEYS))
 LENGTH = 32
 SIZES = (1, 4, 8, 16)
-SETTINGS = {'INFERENCE_NUM_THREADS': 2, 'NUM_STREAMS': 1, 'INFERENCE_PRECISION_HINT': 'f32'}
-
-
-def compile_cpu(core, path, size=None, length=LENGTH):
-    start = perf_counter_ns()
-    graph = core.read_model(str(path))
-    if size is not None:
-        graph.reshape({port: [size, length] for port in graph.inputs})
-    model = core.compile_model(graph, 'CPU', SETTINGS)
-    elapsed = (perf_counter_ns()-start)/1e6
-    devices = list(model.get_property('EXECUTION_DEVICES'))
-    if not devices or any(d.split('.')[0] != 'CPU' for d in devices):
-        raise ValueError(f'Unverified OpenVINO placement: {devices}')
-    if size is not None and any(list(p.shape) != [size, length] for p in model.inputs):
-        raise ValueError('Unexpected static shape')
-    if size is None and not all(p.partial_shape.is_dynamic for p in model.inputs):
-        raise ValueError('Expected dynamic BGE inputs')
-    return model, dict(load_ms=elapsed, devices=devices)
-
-
-def compile_ort(path):
-    import onnxruntime as ort
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 2
-    opts.inter_op_num_threads = 1
-    opts.add_session_config_entry('session.intra_op.allow_spinning', '0')
-    start = perf_counter_ns()
-    session = ort.InferenceSession(str(path), opts, providers=['CPUExecutionProvider'])
-    load_ms = (perf_counter_ns()-start)/1e6
-    if session.get_providers() != ['CPUExecutionProvider']:
-        raise ValueError('Unexpected ORT provider')
-    return session, load_ms
 
 
 def compare(ref, out):

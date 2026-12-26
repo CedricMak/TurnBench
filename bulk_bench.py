@@ -10,7 +10,7 @@ import numpy as np
 
 from bulk_search import BATCH, WINDOW, WIDTHS, Runtime, check, load_bundle, search, windows
 from intel_retrieval import verify
-from shape_bench import SETTINGS
+from cpu_runtime import SETTINGS
 from t2_prepare import digest
 from batch_bench import query_key, stats as summary
 
