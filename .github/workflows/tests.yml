@@ -19,6 +19,13 @@ jobs:
           cache-dependency-path: 'requirements*.txt'
       - run: python -m pip install -r requirements-graph.txt -r requirements-api.txt
       - run: python -m unittest -v
+      - name: Rebuild the CPU report and check recorded evidence
+        run: |
+          python online_report.py
+          git diff --exit-code -- cpu-online.html demo/online.svg
+      - name: Test packed BGE on a manual run
+        if: github.event_name == 'workflow_dispatch' && runner.os == 'Linux'
+        run: python fast_demo.py --check
       - name: Verify container configuration
         if: runner.os == 'Linux'
         run: docker compose config --quiet

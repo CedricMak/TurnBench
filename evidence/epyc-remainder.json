@@ -1,0 +1,75 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "version": "1.32.0",
+  "inputs": {
+    "fp32.onnx": "69a0b846f4f116b5e6aabf9546ea6754d02264f3211a13a1bd69b31b8040749a",
+    "index.npy": "2bf049580548da460c2f3018d1cba4b5874b3d57320e4b50780791961c7fbd15",
+    "tokenizer.json": "48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26",
+    "documents.json": "8bf5a38d55b742d81f51bfce00b7f110e2a9bb0522f214339c53942595210983",
+    "fp32-packed.onnx": "33169e22fc1c495a61a2ac171ad43228f4f285d1b737ecb94f5bc5e8e76fb58a"
+  },
+  "scale_sha256": "9b356f553e091a6c5825cc1a092ab0b620cd253da9f8205cc4f94409b9cb612b",
+  "selection": {
+    "key": "passive8",
+    "threads": 8,
+    "geometric_qps": {
+      "ort": 193.5945786266579,
+      "passive4": 212.99677230682357,
+      "passive6": 226.379389127212,
+      "passive8": 228.04494891815892
+    },
+    "wins": [
+      4,
+      4,
+      4,
+      3
+    ],
+    "across_loads": false,
+    "levels": [
+      1,
+      8,
+      32,
+      64
+    ]
+  },
+  "prior": 6528,
+  "n": 109,
+  "token_collisions": 0,
+  "sample_sha256": "1918d1b0be4c2ae6d8b0db54d0db27fa65cfe674574d3e4531329a8d3622ef0c",
+  "changed_by_rank": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "changed_by_prefix": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "max_l2": 8.034516574723353e-07,
+  "reference": {
+    "mrr10": 0.7271115479831077,
+    "recall10": 0.8165137614678898,
+    "hit1": 0.6697247706422018
+  },
+  "candidate": {
+    "mrr10": 0.7271115479831077,
+    "recall10": 0.8165137614678898,
+    "hit1": 0.6697247706422018
+  },
+  "passed": true
+}

@@ -48,7 +48,7 @@ function paint(){
  $('query').placeholder=t('描述你想查找的内容','Enter a query');
  $('send').textContent=busy?'…':t('搜索','Search');
  $('send').disabled=busy||!health;
- $('status').textContent=health?'● CPU / '+health.mode.toUpperCase()+' / '+health.documents+' '+t('篇文档','documents'):t('正在连接本地服务','Connecting');
+ $('status').textContent=health?'● CPU / '+health.mode.toUpperCase()+' / '+health.backend.toUpperCase()+(health.runtime?.threads?' · '+health.runtime.threads+'T':'')+' / '+health.documents+' '+t('篇文档','documents'):t('正在连接本地服务','Connecting');
  $('examples').replaceChildren();
  if(health?.demo) for(const q of ['文档误删了怎么找回？','怎么导出 PDF？','网络断了还能编辑吗？']){
   const b=document.createElement('button'); b.textContent=q;

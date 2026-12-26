@@ -58,13 +58,13 @@ function paint(){
  $('title').textContent=t('批量检索与验证','Batch retrieval and validation');
  $('batch').textContent=t('批量查询','Batch queries');$('sample').textContent=t('填入 8 条示例','Use 8 examples');
  $('usage').textContent=t('每行一条查询，结果按输入顺序返回。','One query per line. Results keep input order.');
- $('compareLabel').textContent=t('与 FP32 对照','Compare with FP32');
+ $('compareLabel').textContent=t('与原始 ORT FP32 对照','Compare with original ORT FP32');
  $('run').textContent=busy?'…':t('运行','Run');
  $('texts').placeholder=t('在这里输入查询','Enter queries here');
  count();
  if(health){
   $('sample').hidden=!health.demo;
-  $('caption').textContent='CPU / '+health.mode.toUpperCase()+' · '+health.documents+t(' 篇文档',' documents');
+  $('caption').textContent='CPU / '+health.mode.toUpperCase()+' / '+health.backend.toUpperCase()+(health.runtime?.threads?' · '+health.runtime.threads+'T':'')+' · '+health.documents+t(' 篇文档',' documents');
  }
  const r=profile?.report;
  $('report').hidden=!r;

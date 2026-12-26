@@ -122,6 +122,9 @@ class Retriever:
             from cpu_runtime import OpenVINOQuery
             self.fp = OpenVINOQuery(directory/'fp32.onnx', cls_only=backend == 'ov-cls')
             self.runtime = self.fp.meta
+        self.original = self.fp if backend == 'ort' and threads == 2 else None
+        self.source = directory/'fp32.onnx'
+        self.source_digest = meta['files']['fp32.onnx']
         self.quant = None
         self(['启动检查'], False)
         if use_quant:
@@ -160,7 +163,18 @@ class Retriever:
     def allows(self, size, k):
         return size in self.approved and k <= self.profile['k']
 
-    def __call__(self, queries, adaptive):
+    def reference(self, queries, adaptive):
+        # Only an explicitly forced /batch occupies the second session.
+        # The queue's single consumer also serializes its first load.
+        if adaptive:
+            raise ValueError('Reference cannot use an adaptive profile')
+        if self.original is None:
+            if digest(self.source) != self.source_digest:
+                raise ValueError('Original model changed after startup')
+            self.original = Engine(self.source.parent, 'ort').compile(str(self.source))
+        return self(queries, False, reference=True)
+
+    def __call__(self, queries, adaptive, *, reference=False):
         self.input_stats = None
         feed = encode(self.tok, queries)
         if adaptive and self.profile is not None:
@@ -170,7 +184,7 @@ class Retriever:
         elif adaptive:
             _, order, mask = replay(self.fp, self.quant, feed, self.index, self.threshold)
         else:
-            tensor, order, _ = rank(self.fp, feed, self.index)
+            tensor, order, _ = rank(self.original if reference else self.fp, feed, self.index)
             mask_in = feed['attention_mask']
             self.input_stats = (int(mask_in.sum()), mask_in.size, tensor.nbytes)
             mask = np.zeros(len(queries), dtype=bool)
@@ -337,7 +351,10 @@ class Scheduler:
             self.batches.observe(len(live))
             dispatch_start = monotonic()
             try:
-                outputs = await asyncio.to_thread(self.infer, [j.query for j in live], adaptive)
+                infer = self.infer
+                if self.mode == 'fp' and live[0].force_fp32:
+                    infer = getattr(self.infer, 'reference', self.infer)
+                outputs = await asyncio.to_thread(infer, [j.query for j in live], adaptive)
                 stats = getattr(self.infer, 'input_stats', None)
                 if stats is not None and not adaptive:
                     tokens, slots, output_bytes = stats

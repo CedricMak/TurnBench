@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurnBench · CPU retrieval</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f2;color:#152e33;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{width:min(1130px,94%);margin:auto;padding:26px 0}
+header,nav,.top,.line,.meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{border-bottom:1px solid #bccac6;padding-bottom:16px}b.brand{font-size:21px;letter-spacing:-.6px}i{display:inline-block;width:10px;height:18px;border-left:5px solid #09a380;border-right:3px solid #08b18b;transform:skew(-16deg);margin-right:10px}
+small,.muted{color:#4f686b}small{font-size:13px}h1{font-size:clamp(27px,4vw,44px);margin:20px 0 2px;letter-spacing:-1.4px;line-height:1.3}h2{font-size:20px;margin:0;letter-spacing:-.35px}p{margin:8px 0}button,select{border:1px solid #c9d4d0;border-radius:7px;color:inherit;font:inherit;cursor:pointer;padding:8px 13px;background:white}button:hover,select:hover{border-color:#00775e}button[aria-pressed=true]{color:#fff;background:#123a40;border-color:#123a40}button:focus-visible,select:focus-visible{outline:3px solid #26ab88}
+nav{margin:22px 0 12px;justify-content:start;gap:6px}nav button{font-size:14px}section{background:white;border-radius:14px;padding:24px;border:1px solid #dbe3e0;margin-bottom:14px;min-width:0}.meta{margin:20px 0;color:#365455;justify-content:start;gap:14px 30px}.meta b{font-size:20px;color:#073f37;margin-right:6px}.chart{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.bar{background:#eaf0ee;border-radius:3px;margin:4px 0 6px;height:11px}.bar div{border-radius:3px;height:100%}.panel{padding:14px;background:#f7f9f8;border-radius:9px}.panel .line{gap:3px;font-size:13px}.title{font-weight:650;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:5px}.pos{color:#006f59}.neg{color:#ae401e}.dot{width:9px;height:9px;display:inline-block;margin-right:6px;border-radius:2px}.notice{background:#fff5e9;color:#804021;padding:13px 17px;border-left:3px solid #ce6b38;margin-top:12px;font-size:14px;border-radius:2px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;text-align:right;margin:10px 0}td,th{padding:11px 9px;border-bottom:1px solid #e0e7e5}th{font-size:13px;font-weight:550;color:#53696d}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border:none}summary{cursor:pointer;color:#096c5a;font-weight:600}#clients{display:flex;gap:5px}#clients button{padding:5px 12px}footer{padding:6px 0 24px;color:#5a7171;font-size:13px}
+@media(max-width:920px){.chart{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}section{padding:18px}.panel{padding:12px}}
+@media(max-width:570px){.chart{grid-template-columns:1fr;gap:10px;margin:14px 0}.meta{gap:10px 15px;font-size:13px}.meta b{font-size:16px}section{padding:14px}h2{font-size:17px}.title{margin-bottom:7px}.top{gap:9px}nav button{padding:7px 10px}select{max-width:100%}small{font-size:12px}td,th{padding:9px 7px}.brand+small{display:none}}
+</style>
+<main>
+<header><div><b class="brand"><i></i>TurnBench</b> <small>　/　CPU RETRIEVAL</small></div><button id="lang">English</button></header>
+<h1 id="headline"></h1><div class="muted" id="device"></div>
+<div class="meta" id="counts"></div>
+<nav id="tabs" aria-label="Experiment"></nav>
+<section><div class="top"><h2 id="chartTitle"></h2><select id="metric" aria-label="Metric"></select></div>
+<p id="protocol" class="muted"></p><div id="chart" class="chart"></div>
+<small id="chartNote"></small><div id="warning" class="notice"></div></section>
+<section><div class="top"><h2 id="detail"></h2><div id="clients"></div></div>
+<div class="scroll" id="values"></div>
+<details><summary id="rawTitle"></summary><div class="scroll" id="raw"></div></details>
+<p><small id="scope"></small></p></section>
+<div class="grid"><section><h2 id="offline"></h2><div class="scroll" id="batch"></div><small id="batchNote"></small></section>
+<section><h2 id="quality"></h2><p id="audit"></p><p class="muted" id="accuracy"></p></section></div>
+<footer id="foot"></footer></main>
+<script>
+const d=__RESULTS__;
+let english=false,tab='steady',metric='qps',level=32;
+const $=id=>document.getElementById(id), t=(zh,en)=>english?en:zh, fmt=(x,n=1)=>x.toFixed(n);
+const cs=[1,8,32,64], colors=['#667e91','#007961','#5d62ae','#a5531d'];
+function buttons(id,items,choice,fn){
+ $(id).replaceChildren(...Object.entries(items).map(([key,label])=>{
+ const b=document.createElement('button'); b.textContent=label; b.setAttribute('aria-pressed',String(key===String(choice)));
+ b.onclick=()=>{fn(key);render();Array.from($(id).children).find(el=>el.getAttribute('aria-pressed')==='true').focus({preventScroll:true})};return b}))
+}
+function tbl(headers,rows){return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function render(){
+ const names={steady:t('长连接','Persistent'),scale:t('线程扩展','Scaling'),packed:t('去除填充','Padding'),tuned:t('线程校准','Tuning'),live:'OpenVINO'};
+ const measures={qps:t('吞吐量 · 请求/秒 ↑','Throughput · req/s ↑'),p50:'P50 · ms ↓',p95:'P95 · ms ↓',cpu:t('平均 CPU 核数 ↓','CPU cores used ↓'),wait:t('平均排队时间 · ms ↓','Mean queue wait · ms ↓'),batch:t('平均批量','Mean batch size'),bytes:t('输出 · KiB/条 ↓','Output · KiB/query ↓'),padding:t('输入填充比例 · % ↓','Input padding · % ↓')};
+ document.documentElement.lang=english?'en':'zh-CN';$('lang').textContent=t('English','中文');
+ $('headline').textContent=t('CPU 检索性能实测','CPU retrieval performance');
+ $('device').textContent=d.cpu+'   ·   Linux x86-64   ·   BGE-small-zh v1.5   ·   FP32   ·   '+t('8,192 篇文档','8,192 documents');
+ $('counts').innerHTML=[[d.requests.toLocaleString('en-US'),t('次 HTTP 请求','HTTP requests')],[d.queries,t('条回归查询','regression queries')],[0,t('次失败','failures')],[0,t('次前十名顺序变化','ordered top-10 changes')]].map(([v,u])=>'<span><b>'+v+'</b>'+u+'</span>').join('');
+ buttons('tabs',names,tab,k=>tab=k);
+ $('metric').replaceChildren(...Object.entries(measures).map(([k,label])=>new Option(label,k,false,k===metric)));
+ const exp=d.studies[tab], all=exp.data;
+ $('chartTitle').textContent=names[tab]+t(' · 4 档并发',' · four concurrency levels');
+ $('protocol').textContent=tab==='steady'?t('每个发送端复用一条预热连接。每轮 512 条，交替运行两个配置。','Each sender reuses a warmed connection. Two configurations alternate over 512 requests per block.'):t('发送端共享 HTTPX 连接池。每轮 128 条，每个配置轮换执行顺序。','Senders share an HTTPX pool. Each block has 128 requests and rotates worker order.');
+ const max=Math.max(.01,...all.flatMap(x=>x.rows.map(r=>r[metric])));
+ const dot=i=>'<span class="dot" style="background:'+colors[i]+'"></span>';
+ $('chart').innerHTML=cs.map((n,j)=>{
+ let delta='',base=all[0].rows[j][metric];
+ if(all.length===2&&base&&metric!=='batch'){const diff=(all[1].rows[j][metric]/base-1)*100;delta='<small class="'+((metric==='qps'?diff:-diff)>=0?'pos':'neg')+'">'+(diff>0?'+':'')+fmt(diff)+'%</small>'}
+ return '<div class="panel"><div class="title">'+n+t(' 并发',' clients')+delta+'</div>'+all.map((s,i)=>{const v=s.rows[j][metric];return '<div class="line"><span>'+s.name+'</span><b>'+fmt(v,metric==='cpu'?2:1)+'</b></div><div class="bar"><div style="width:'+100*v/max+'%;background:'+colors[i]+'"></div></div>'}).join('')+'</div>'}).join('');
+ $('chartNote').textContent=t('各列使用同一刻度。P50、P95 与吞吐量取四轮各自统计值的中位数。只比较同一实验内的结果。','Shared scale. P50, P95 and throughput are medians of four block estimates. Compare within each experiment.');
+ $('warning').textContent=t('共享连接池的线程扩展实验中，32 并发 P95 从 179.54 升至 257.40 毫秒。长连接复测同时改变了连接复用和请求数，无法单独确定原因。','In the shared-pool scaling run, P95 at 32 clients rose from 179.54 to 257.40 ms. The persistent run changes both connection reuse and request count, so it cannot isolate the cause.');
+ $('detail').textContent=t('各配置的成本与延迟','Cost and latency')+' · '+level+t(' 并发',' clients');
+ buttons('clients',Object.fromEntries(cs.map(c=>[c,c])),level,k=>level=+k);
+ const ix=cs.indexOf(level);
+ $('values').innerHTML=tbl([t('配置','Configuration'),t('线程','Threads'),'QPS','P50 ms','P95 ms','CPU',t('批量','Batch'),t('排队 ms','Wait ms'),'RSS MiB',t('就绪 ms','Ready ms')],all.map((s,i)=>{const r=s.rows[ix];return [dot(i)+s.name,s.threads,...[r.qps,r.p50,r.p95,r.cpu,r.batch,r.wait,s.rss,s.start].map(v=>fmt(v,2))]}));
+ $('scope').textContent=t('CPU 为进程 CPU 秒数除以墙钟秒数。RSS 为各进程测量期采样峰值的中位数，覆盖全部并发档。','CPU is process CPU time divided by wall time. RSS is the median sampled peak across workers, covering all levels.');
+ $('rawTitle').textContent=t('展开四轮原始结果 · QPS / P95 毫秒','View four blocks · QPS / P95 ms');
+ $('raw').innerHTML=tbl([t('配置','Configuration'),1,2,3,4],all.map(s=>[s.name,...s.rows[ix].blocks.map(b=>b.map(v=>fmt(v)).join(' / '))]));
+ $('offline').textContent=t('离线回归 · 每批 16 条','Offline regression · batch of 16');
+ $('batch').innerHTML=tbl([t('双线程 ORT','Two-thread ORT'),'P50 ms','P95 ms'],d.offline.map((r,i)=>[['Original','CLS','Packed','Packed · passive'][i],...r.map(v=>fmt(v,2))]));
+ $('batchNote').textContent=t('896 条已用查询，4 轮，每轮 56 批。含模型、归一化、打分和排序，未计入分词与 HTTP。','896 previously seen queries, 4 passes of 56 batches. Includes model, normalization, scoring and ranking. Excludes tokenization and HTTP.');
+ $('quality').textContent=t('独立查询核验','Separate quality check');
+ $('audit').textContent=t('先锁定 8 线程配置，再用余下的 '+d.new+' 条查询逐个对比前十名。排序变化为 0，MRR@10 与 Recall@10 均与原模型一致。','The eight-thread choice was frozen before checking '+d.new+' remaining queries. All ordered top tens, MRR@10 and Recall@10 matched the reference.');
+ $('accuracy').textContent=t('所有方案均使用 FP32。512 条回归查询在不同配置和并发下重复使用。独立检查沿用同一文档库，样本量有限。','All paths use FP32. The same 512 queries recur across configurations and loads. The separate check is small and shares the document index.');
+ $('foot').textContent='TurnBench   /   ORT 1.32.0   ·   OpenVINO 2026.5.1   ·   '+t('本地回环 HTTP，默认配置保持不变。','Loopback HTTP. Original defaults retained.');
+}
+$('lang').onclick=()=>{english=!english;render()};$('metric').onchange=e=>{metric=e.target.value;render()};render()
+</script></html>

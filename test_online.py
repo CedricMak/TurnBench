@@ -190,6 +190,24 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
             gate.set()
             await s.close()
 
+    async def test_explicit_reference_only_for_forced_batch(self):
+        class Backend:
+            def __call__(self, qs, adaptive):
+                return [(['packed'], False) for q in qs]
+
+            def reference(self, qs, adaptive):
+                return [(['original'], False) for q in qs]
+        s = Scheduler(Backend(), 'fp', 12, 4, 'length')
+        try:
+            a, b, c = await asyncio.gather(s.search(Search(query='a'), 1),
+                    s.search(BatchSearch(queries=['b'], force_fp32=True), 1),
+                    s.search(BatchSearch(queries=['c']), 1))
+            self.assertEqual(a['ids'], ['packed'])
+            self.assertEqual(b['results'][0]['ids'], ['original'])
+            self.assertEqual(c['results'][0]['ids'], ['packed'])
+        finally:
+            await s.close()
+
     async def test_response_mapping_and_metrics(self):
         def infer(qs, adaptive):
             infer.input_stats = (len(qs), 4*len(qs), len(qs)*2048)
