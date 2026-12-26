@@ -72,3 +72,27 @@ finite checks, normalization, dense scoring and ranking in offline timings.
 Include a mixed-length correctness check with input truncation, singletons,
 partial batches and query permutations. Never treat synthetic inputs as
 performance evidence. No production policy changes.
+
+### Confirm passive scaling and reserve one final correctness check
+
+The first thread sweep exposed a gap between batch and end-to-end latency
+under load. Compare the same two-thread ORT baseline against 4, 6 and 8
+threads on the packed graph with spinning off. Require at least eight
+available CPUs. Use the same four rotations and 512-query regression
+procedure. This measures whole configurations, not individual effects.
+The reference and all candidates must have zero failures and identical
+ordered top tens. Among correct candidates, prefer the highest geometric
+mean QPS across the four concurrency levels, calculated from the medians
+of the four blocks. Break ties with fewer threads. Call it an across-load
+improvement only if all median QPS improve and no median P95 regresses.
+Report paired block counts. Keep the original default regardless.
+
+Freeze the selected configuration before evaluating the remaining 109
+eligible queries on the pinned pool. Reconstruct the previous 6,528 examples
+in order, reject any normalized or truncated token sequence overlap, and
+record hashes and final unique sample size. Do one correctness-only pass,
+no tuning or timing claim, with original batches of 16 and a partial final
+batch. Compare FP32 full stable sort with selected output, normalized
+per-query CLS L2, exact rank changes, MRR and Recall. No query text or
+document IDs saved. This test consumes the remainder of this particular
+pool for future tuning purposes. Documents are shared between splits.
