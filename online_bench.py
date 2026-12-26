@@ -11,13 +11,12 @@ import socket
 import subprocess
 import sys
 import tempfile
-
-import uvicorn
 from time import perf_counter
 
 import httpx
 import numpy as np
 import psutil
+import uvicorn
 from prometheus_client.parser import text_string_to_metric_families
 
 from batch_bench import stats
@@ -31,6 +30,7 @@ TUNED = {'ort': ('ort', 'fifo'), 'tail': ('ort-cls', 'fifo'),
          'threads': ('ort', 'fifo'), 'both': ('ort-cls', 'fifo')}
 PACKED = {'ort': ('ort', 'fifo'), 'tail': ('ort-cls', 'fifo'),
           'packed': ('ort-packed', 'fifo'), 'passive': ('ort-passive', 'fifo')}
+SCALE = {'ort': ('ort', 'fifo'), **{f'passive{n}': ('ort-passive', 'fifo') for n in (4, 6, 8)}}
 LEVELS = (1, 8, 32, 64)
 LIMIT = 16
 CAPACITY = 128
@@ -252,7 +252,7 @@ def high_water(process):
     return None
 
 
-async def study(root, bundle, require_intel, progress, tune=False, packed=False):
+async def study(root, bundle, require_intel, progress, tune=False, packed=False, scale=False):
     from ordered_replay import cpu_name
     if require_intel:
         import openvino as ov
@@ -263,7 +263,20 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False)
                   inputs=files, httpx=httpx.__version__, psutil=psutil.__version__, queries=len(cases),
                   threads=2, openblas=1, warm_queries=len(warm), workers=[])
     report.update(uvicorn=uvicorn.__version__, transport='IPv4 TCP_NODELAY asyncio')
-    configs = TUNED if tune else PACKED if packed else CONFIGS
+    configs = CONFIGS
+    if scale:
+        from cls_model import checked
+        from thread_study import available
+        if available() < 8:
+            raise ValueError('The scaling comparison needs at least 8 available CPUs')
+        derived = checked(bundle, True)
+        report['inputs'][derived.name] = digest(derived)
+        report['available'] = available()
+        configs = SCALE
+    elif packed:
+        configs = PACKED
+    elif tune:
+        configs = TUNED
     if packed:
         from packed_bench import audit
         report['packing'] = audit(root, bundle)
@@ -283,6 +296,8 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False)
         batch = cases[128*block:128*(block+1)]
         for key in keys[block:]+keys[:block]:
             threads = report['tuning']['selected'] if key in ('threads', 'both') else 2
+            if scale and key != 'ort':
+                threads = int(key.removeprefix('passive'))
             async with worker(bundle, *configs[key], threads, require_intel) as (http, process, info):
                 for i in range(0, len(warm), 8):
                     await asyncio.gather(*(send(http, q) for q in warm[i:i+8]))
@@ -305,13 +320,14 @@ def main():
     p.add_argument('--root', type=Path, default=Path('local-results/t2'))
     p.add_argument('--bundle', type=Path, default=Path('local-results/api'))
     group = p.add_mutually_exclusive_group()
+    group.add_argument('--scale', action='store_true', help='Compare 4, 6 and 8 passive threads with ORT')
     group.add_argument('--packed', action='store_true', help='Audit and measure padding removal')
     group.add_argument('--tune', action='store_true', help='Compare ORT thread counts and final-layer CLS')
     p.add_argument('--out', type=Path)
     p.add_argument('--require-intel', action='store_true')
     args = p.parse_args()
     if not args.out:
-        name = 'tuned' if args.tune else 'packed' if args.packed else 'online'
+        name = 'scale' if args.scale else 'tuned' if args.tune else 'packed' if args.packed else 'online'
         args.out = Path('local-results')/(name+'.json')
     if os.getenv('OPENBLAS_NUM_THREADS') != '1' or os.name != 'posix':
         p.error('Set OPENBLAS_NUM_THREADS=1 before running on Linux or macOS')
@@ -323,7 +339,7 @@ def main():
 
     def save(data):
         pending.write_text(json.dumps(data, allow_nan=False, separators=(',',':'))+'\n')
-    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune, args.packed))
+    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune, args.packed, args.scale))
     save(result)
     pending.replace(args.out)
     return int(not result['passed'])
