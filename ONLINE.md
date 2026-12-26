@@ -29,6 +29,10 @@ Run `packed_check.py` only on the **idle six-document demo**. Skip this step for
 
 Model downloads and cache hits now use streaming SHA-256 verification. With a cached 94,851,877-byte FP32 model on Linux and CPython 3.12, the median peak process RSS across three fresh processes dropped from 106.5 to 16.25 MiB. Each process imported `model_assets`, started `tracemalloc`, called `fetch(Path('.models'), 'fp32.onnx')` once and read `resource.getrusage(resource.RUSAGE_SELF).ru_maxrss`. This measures the cache check alone. Model compilation and serving have separate memory costs.
 
+The native startup check retains the reference vectors and rankings, then releases the reference session before loading the packed graph. On Linux with CPython 3.12 and ORT 1.32.0, four pairs of fresh processes ran `python fast_demo.py --threads 2 --check` on the same prepared demo bundle. Alternating which revision ran first, median peak RSS from `wait4` fell from 313.5 MiB at `20e054d` to 210.5 MiB. All eight runs had the same rankings and vector errors. This measurement excludes initial export, HTTP serving and later forced comparisons. It is separate from the cache check above.
+
+The independent Intel Mac job checks both a new and a reused demo bundle. To compare the CPU image fixture, extract `cpu-raw-ubuntu-latest` and `intel-mac-cpu` from the **same run** into one folder, then pass both JSON files to `python device_report.py ubuntu-latest.json macos-15-intel.json`. The normal Apple Silicon job still runs separately. The Intel Mac uses older CPU runtimes, so timings reflect both software and hardware.
+
 ### How the graph changes
 
 BGE uses the first token (CLS) to represent a query. In the final transformer layer, CLS still needs **all** keys and values. Only the CLS query, residual and subsequent feed-forward computation contribute to the returned embedding. The derived graph returns one 512-float vector per query. This cuts the tensor transferred from the runtime to Python to 2 KiB per query. It does not reduce the HTTP response size by that amount.
@@ -105,6 +109,10 @@ Bulk ORT disables spinning. Verification checks the ordered top k and normalized
 用 Docker 运行上面的六篇文档演示时，在停止容器前执行 `python packed_check.py --port 18772`。原生演示改用端口 18771。脚本会分三批向两条路径各发送 48 条查询，核对前三名顺序、首位命中数（至少 44 条）以及两种模型的输出字节数。服务指标会累计所有请求，测试时请暂停其他流量。自定义语料请跳过这一步。
 
 模型下载和缓存校验改为分块计算 SHA-256。对同一个 94,851,877 字节的缓存文件，分别在三个独立的 Linux Python 3.12 进程中校验，峰值常驻内存中位数从 106.5 MiB 降至 16.25 MiB。这个数字只覆盖缓存校验，不包含模型编译和推理服务。
+
+原生演示先保留对照向量与排序，再释放原模型并加载优化模型。用已建好的演示目录交替运行两版 `python fast_demo.py --threads 2 --check`，每版四次，每次使用独立进程。Linux 下的峰值常驻内存中位数从 313.5 MiB 降至 210.5 MiB，排序与向量误差相同。该结果不含首次建图、HTTP 服务或手动加载对照模型的开销，也不能与上面的缓存校验降幅相加。
+
+Intel Mac 任务独立检查首次构建与再次启动。对比同一次运行的 CPU 图像样例时，将 `cpu-raw-ubuntu-latest` 和 `intel-mac-cpu` 中的 JSON 解压到项目根目录，执行 `python device_report.py ubuntu-latest.json macos-15-intel.json`。Intel Mac 的推理库版本较旧，耗时受软硬件共同影响。Apple Silicon 检查仍单独保留。
 
 检索只使用首个词元的向量。优化图保留最后一层全部键和值，只计算首个词元的查询和残差。进一步跳过补齐位置的线性层和前馈计算，在注意力计算前恢复各条查询的独立维度和原始掩码。关闭线程空转后，线程等待任务时减少忙等。整条路径仍然使用 FP32。原有 INT8 安全规则保持不变。
 

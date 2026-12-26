@@ -31,10 +31,10 @@ def prepare(directory, threads, cache):
     compile_packed(directory, True)
     tests = json.loads((ROOT/'demo/holdout.json').read_text(encoding='utf8'))
     queries = [q for _, q in tests]
-    original = Runtime(directory/'fp32.onnx', 'ort')
-    candidate = Runtime(directory/'fp32.onnx', 'ort-packed', threads=threads)
-    baseline = search(tok, index, original, queries, 3, False)
-    result = search(tok, index, candidate, queries, 3, False)
+    # Each search returns independent arrays, so the two sessions need not coexist.
+    model = directory/'fp32.onnx'
+    baseline = search(tok, index, Runtime(model, 'ort'), queries, 3, False)
+    result = search(tok, index, Runtime(model, 'ort-packed', threads=threads), queries, 3, False)
     audit = check(baseline, result)
     audit.update(queries=len(tests), threads=threads, top1_hits=sum(
         ids[row[0]] == label for row, (label, _) in zip(result.ids, tests, strict=True)))
