@@ -1,6 +1,6 @@
 """Shared by the standard-library deploy command and the API."""
 BACKENDS = ('ort', 'ort-cls', 'ort-packed', 'ort-passive', 'ov', 'ov-cls')
-DISPATCH = ('fifo', 'length', 'coalesce')
+DISPATCH = ('fifo', 'length', 'coalesce', 'hybrid')
 MODES = ('fp', 'adaptive', 'switch', 'auto')
 
 

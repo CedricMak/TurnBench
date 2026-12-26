@@ -48,7 +48,7 @@ let en=false, health=null, busy=false, result=null, error='';
 const t=(cn,eng)=>en?eng:cn;
 let refreshing=false, counts=null;
 function paintCounts(){
- $('sharing').hidden=health?.dispatch!=='coalesce';
+ $('sharing').hidden=!['hybrid','coalesce'].includes(health?.dispatch);
  $('sharingTitle').textContent=t('已启用同批重复查询合并','Identical searches share inference within a batch');
  $('sharingNote').textContent=t('统计本次服务启动以来所有客户端的单条搜索。不同批次之间不复用结果，批量验证始终独立运行。','Counts cover single searches from all clients since startup. Results are never reused across batches. Explicit batches run separately.');
  $('refresh').disabled=refreshing;
@@ -57,7 +57,7 @@ function paintCounts(){
   t('已省去 '+counts+' 次重复计算','Duplicate rows avoided · '+counts);
 }
 async function readCounts(){
- if(refreshing||health?.dispatch!=='coalesce')return;
+ if(refreshing||!['hybrid','coalesce'].includes(health?.dispatch))return;
  refreshing=true;paintCounts();
  try{
   const res=await fetch('/metrics',{cache:'no-store'});

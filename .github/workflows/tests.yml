@@ -139,3 +139,34 @@ jobs:
           name: cpu-device-report
           path: local-results/
           if-no-files-found: error
+
+  t2-intel:
+    name: Paired T2 HTTP trials on Intel
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[intel-matrix]'))
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install native x86 Mac dependencies
+        run: >-
+          python -m pip install --only-binary=:all: numpy==2.2.6 onnxruntime==1.23.2
+          tokenizers==0.22.2 onnx==1.24.0 pyarrow==18.1.0 psutil==7.2.2
+          fastapi==0.168.4 uvicorn==0.58.0 prometheus-client==0.27.0 httpx==0.29.0
+      - name: Build an 8192-document index from pinned T2 inputs
+        run: python burst_fixture.py
+      - name: Check ordered top ten under 1, 8, 32 and 64 clients
+        run: python cpu_trials.py --intel --out local-results/intel-matrix.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: intel-t2-http
+          path: local-results/intel-matrix.json
+          if-no-files-found: error

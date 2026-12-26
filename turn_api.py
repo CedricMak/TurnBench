@@ -204,10 +204,40 @@ class Pending:
     deferred: bool = False
 
 
+def hybrid_group(candidates, limit, lengths):
+    """Compare two bounded batches after exact sharing, including attention padding.
+
+    Keep arrival zero. Never wait for a new request. The age/deadline guard
+    in take_ready overrides this choice before looking at text.
+    """
+    keys = [job.query for job in candidates]
+    fifo = set(range(limit))
+    indices = set(range(len(keys)))
+
+    def cost(group):
+        # Packed layers operate on valid tokens. The main shape-dependent
+        # work left is attention. A floor discourages splitting duplicates.
+        return len({keys[i] for i in group}) * (1024 + max(lengths[i] for i in group)**2)
+
+    def total(group):
+        return cost(group) + cost(indices - group)
+
+    order = sorted(range(1, len(keys)), key=lengths.__getitem__)
+    # Cluster equal texts in order of first occurrence without sorting strings.
+    positions = {}
+    for i, key in enumerate(keys):
+        positions.setdefault(key, []).append(i)
+    clustered = [i for group in positions.values() for i in group]
+    choices = (fifo, set(clustered[:limit]), {0, *order[:limit-1]},
+               {0, *order[len(order)-limit+1:]})
+    winner = min(choices, key=total)
+    return winner if total(winner) * 10 <= total(fifo) * 9 else fifo
+
+
 def take_ready(queue, limit, dispatch, now):
     """Dispatch immediately. An isolated /batch is always a hard boundary."""
     first = queue[0]
-    bound = limit * 2 if dispatch == 'length' and first.group is None else limit
+    bound = limit * 2 if dispatch in ('length', 'hybrid') and first.group is None else limit
     candidates = []
     while queue and len(candidates) < bound and queue[0].group is first.group:
         job = queue.popleft()
@@ -235,10 +265,13 @@ def take_ready(queue, limit, dispatch, now):
             return (limit * max(lengths[i] for i in group) +
                     len(rest) * max(lengths[i] for i in rest))
 
-        order = sorted(range(1, len(lengths)), key=lengths.__getitem__)
         fifo = set(range(limit))
-        chosen = min((fifo, {0, *order[:limit-1]}, {0, *order[len(order)-limit+1:]}),
-                     key=slots)
+        if dispatch == 'hybrid':
+            chosen = hybrid_group(candidates, limit, lengths)
+        else:
+            order = sorted(range(1, len(lengths)), key=lengths.__getitem__)
+            chosen = min((fifo, {0, *order[:limit-1]}, {0, *order[len(order)-limit+1:]}),
+                         key=slots)
         if chosen != fifo:
             for i, job in enumerate(candidates):
                 if i not in chosen:
@@ -359,7 +392,7 @@ class Scheduler:
         # A single FP search always computes ten ranks before per-client slicing.
         # Share exact strings only inside this dispatch. Explicit batches preserve
         # their full input shapes, including forced original-model comparisons.
-        if self.dispatch == 'coalesce' and live[0].group is None and len(live) > 1:
+        if self.dispatch in ('coalesce', 'hybrid') and live[0].group is None and len(live) > 1:
             unique = list(dict.fromkeys(queries))
             if len(unique) < len(queries):
                 positions = {text: i for i, text in enumerate(unique)}

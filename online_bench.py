@@ -84,9 +84,9 @@ async def counters(http):
     return {key: values['turnbench_'+name] for key, name in METRICS.items()}
 
 
-def validate_health(health, backend, dispatch, threads, require_intel):
+def validate_health(health, backend, dispatch, threads, require_intel, documents=8192):
     if (not health['ready'] or health['mode'] != 'fp' or health['backend'] != backend or
-            health['dispatch'] != dispatch or health['documents'] != 8192 or
+            health['dispatch'] != dispatch or health['documents'] != documents or
             health['batch_limit'] != LIMIT or health['queue'] != CAPACITY or
             health['timeout_ms'] != DEADLINE):
         raise ValueError('Unexpected worker configuration')
@@ -114,7 +114,7 @@ def serve(fd):
 
 
 @asynccontextmanager
-async def worker(bundle, backend, dispatch, threads, require_intel):
+async def worker(bundle, backend, dispatch, threads, require_intel, documents=8192):
     env = dict(os.environ, TURN_BUNDLE=str(bundle.resolve()), TURN_BACKEND=backend,
                TURN_DISPATCH=dispatch, TURN_THREADS=str(threads), TURN_BATCH=str(LIMIT), TURN_QUEUE=str(CAPACITY),
                TURN_MODE='fp', TURN_TIMEOUT_MS=str(DEADLINE), OPENBLAS_NUM_THREADS='1',
@@ -142,7 +142,7 @@ async def worker(bundle, backend, dispatch, threads, require_intel):
                         break
                     except httpx.ConnectError:
                         await asyncio.sleep(.05)
-                validate_health(health, backend, dispatch, threads, require_intel)
+                validate_health(health, backend, dispatch, threads, require_intel, documents)
                 meta = dict(health=health, ready_ms=(perf_counter()-start)*1000,
                             ready_rss=process.memory_info().rss)
                 yield http, process, meta
@@ -150,10 +150,10 @@ async def worker(bundle, backend, dispatch, threads, require_intel):
             if proc.poll() is None:
                 proc.terminate()
                 try:
-                    proc.wait(timeout=10)
+                    await asyncio.to_thread(proc.wait, timeout=10)
                 except subprocess.TimeoutExpired:
                     proc.kill()
-                    proc.wait()
+                    await asyncio.to_thread(proc.wait)
 
 
 async def send(http, query):
