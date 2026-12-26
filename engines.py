@@ -10,6 +10,7 @@ class Engine:
         self.sessions = {}
         if runtime == 'ort':
             import onnxruntime as ort
+            ort.disable_telemetry_events()
             self.version = ort.__version__
             opts = ort.SessionOptions()
             opts.intra_op_num_threads = threads

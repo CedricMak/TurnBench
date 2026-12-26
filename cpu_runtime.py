@@ -27,6 +27,7 @@ def compile_cpu(core, path, size=None, length=32, *, cls_only=False):
 
 def compile_ort(path, threads=2):
     import onnxruntime as ort
+    ort.disable_telemetry_events()
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = threads
     opts.inter_op_num_threads = 1

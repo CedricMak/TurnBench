@@ -86,6 +86,27 @@ def local_write(req):
         raise HTTPException(403, 'Local console requests only')
 
 
+def recorded(cpu):
+    data = json.loads((ROOT / 'evidence' / f'{cpu}-matrix.json').read_text())
+    actions = [
+        {
+            'clients': r['concurrency'],
+            'copies': r['copies'],
+            'shared': r['metrics']['coalesced'],
+            'deferred': r['metrics']['deferred'],
+        }
+        for r in data['runs']
+        if r['config'] == 'hybrid'
+    ]
+    return {
+        'cpu': data['cpu'],
+        'threads': data['thread_budget'],
+        'trials': summary(data),
+        'actions': actions,
+        'requests': sum(r['n'] for r in data['runs']),
+    }
+
+
 def attach(app, directory, **options):
     jobs = Jobs(directory, **options)
     machine = host()
@@ -100,27 +121,7 @@ def attach(app, directory, **options):
             headers={'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store'},
         )
 
-    def recorded(cpu):
-        data = json.loads((ROOT / 'evidence' / f'{cpu}-matrix.json').read_text())
-        actions = [
-            {
-                'clients': r['concurrency'],
-                'copies': r['copies'],
-                'shared': r['metrics']['coalesced'],
-                'deferred': r['metrics']['deferred'],
-            }
-            for r in data['runs']
-            if r['config'] == 'hybrid'
-        ]
-        return {
-            'cpu': data['cpu'],
-            'threads': data['thread_budget'],
-            'trials': summary(data),
-            'actions': actions,
-            'requests': sum(r['n'] for r in data['runs']),
-        }
-
-    archive = {name: recorded(name) for name in ('intel', 'epyc')}
+    archive = {name: recorded(name) for name in ('intel', 'intel-dedicated', 'epyc')}
 
     @app.get('/lab/reference')
     async def reference():
