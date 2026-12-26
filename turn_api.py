@@ -1,6 +1,7 @@
 """Local CPU retrieval. One ASGI process owns one bounded inference queue."""
 import asyncio
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import json
@@ -316,6 +317,9 @@ class Scheduler:
         self.slots = Counter('turnbench_fp_slots', 'FP32 input positions with padding', registry=self.registry)
         self.output_bytes = Counter('turnbench_fp_output_bytes', 'FP32 output bytes exposed to Python',
                                     registry=self.registry)
+        # Keep all native calls on one thread. The shared asyncio pool may
+        # rotate threads between batches and retain per-thread runtime state.
+        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='turnbench-infer')
         self.task = asyncio.create_task(self.consume())
 
     async def search(self, req, timeout):
@@ -405,7 +409,8 @@ class Scheduler:
             infer = self.infer
             if self.mode == 'fp' and live[0].force_fp32:
                 infer = getattr(self.infer, 'reference', self.infer)
-            outputs = await asyncio.to_thread(infer, queries, adaptive)
+            loop = asyncio.get_running_loop()
+            outputs = await loop.run_in_executor(self.executor, infer, queries, adaptive)
             stats = getattr(self.infer, 'input_stats', None)
             if stats is not None and not adaptive:
                 tokens, slots, output_bytes = stats
@@ -440,7 +445,10 @@ class Scheduler:
     async def close(self):
         self.closed = True
         self.wake.set()
-        await self.task
+        try:
+            await self.task
+        finally:
+            self.executor.shutdown(wait=True)
 
 
 class BodyLimit:
@@ -477,6 +485,8 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000,
         try:
             yield
         finally:
+            if hasattr(app.state, 'lab'):
+                await app.state.lab.stop()
             await scheduler.close()
 
     api = FastAPI(title='TurnBench Retrieval', lifespan=lifespan)
@@ -489,7 +499,10 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000,
 
     @api.get('/', include_in_schema=False)
     async def home():
-        return Response(Path(__file__).with_name('search.html').read_bytes(), media_type='text/html',
+        page = Path(__file__).with_name('search.html').read_bytes()
+        if hasattr(api.state, 'lab'):
+            page = page.replace(b'<nav>', b'<nav><a href="/lab">CPU Lab</a>', 1)
+        return Response(page, media_type='text/html',
                         headers={'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer'})
 
     @api.get('/calibration', include_in_schema=False)

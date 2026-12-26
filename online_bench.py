@@ -118,7 +118,7 @@ async def worker(bundle, backend, dispatch, threads, require_intel, documents=81
     env = dict(os.environ, TURN_BUNDLE=str(bundle.resolve()), TURN_BACKEND=backend,
                TURN_DISPATCH=dispatch, TURN_THREADS=str(threads), TURN_BATCH=str(LIMIT), TURN_QUEUE=str(CAPACITY),
                TURN_MODE='fp', TURN_TIMEOUT_MS=str(DEADLINE), OPENBLAS_NUM_THREADS='1',
-               TOKENIZERS_PARALLELISM='false')
+               TOKENIZERS_PARALLELISM='false', OPENVINO_TELEMETRY_OPTOUT='1')
     with socket.socket() as sock, tempfile.TemporaryFile() as log:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]

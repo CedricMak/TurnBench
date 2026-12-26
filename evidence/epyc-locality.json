@@ -1,0 +1,434 @@
+{
+  "machine": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "httpx": "0.29.0",
+    "uvicorn": "0.58.0",
+    "psutil": "7.2.2",
+    "logical": 9,
+    "thread_budget": 8
+  },
+  "numpy": "2.5.5",
+  "index": "6b2b7e31c7c4864640ef9f1a495164d964c2bb374caa8ac29e3d59447caad7ac",
+  "tile_bytes": 262144,
+  "index_bytes": 16777216,
+  "samples": [
+    {
+      "block": 0,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.037663471000087156,
+      "products": 8192,
+      "cpu_s": 0.037449889,
+      "preemptions": 13,
+      "voluntary": 5
+    },
+    {
+      "block": 0,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.02964623799994115,
+      "products": 8192,
+      "cpu_s": 0.045387445,
+      "preemptions": 33,
+      "voluntary": 685
+    },
+    {
+      "block": 0,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.05431030499994449,
+      "products": 8192,
+      "cpu_s": 0.054102626,
+      "preemptions": 17,
+      "voluntary": 7
+    },
+    {
+      "block": 0,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.04002657699993506,
+      "products": 8192,
+      "cpu_s": 0.06235985,
+      "preemptions": 36,
+      "voluntary": 828
+    },
+    {
+      "block": 1,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.028811163000000306,
+      "products": 8192,
+      "cpu_s": 0.048011665999999995,
+      "preemptions": 2,
+      "voluntary": 574
+    },
+    {
+      "block": 1,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.06987868700002764,
+      "products": 8192,
+      "cpu_s": 0.069660022,
+      "preemptions": 21,
+      "voluntary": 7
+    },
+    {
+      "block": 1,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.03384621899999729,
+      "products": 8192,
+      "cpu_s": 0.065347282,
+      "preemptions": 1,
+      "voluntary": 476
+    },
+    {
+      "block": 1,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.028290084999980536,
+      "products": 8192,
+      "cpu_s": 0.028185909,
+      "preemptions": 7,
+      "voluntary": 2
+    },
+    {
+      "block": 2,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.05408011700001225,
+      "products": 8192,
+      "cpu_s": 0.053927003,
+      "preemptions": 18,
+      "voluntary": 6
+    },
+    {
+      "block": 2,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.028978005999988454,
+      "products": 8192,
+      "cpu_s": 0.051786232,
+      "preemptions": 0,
+      "voluntary": 581
+    },
+    {
+      "block": 2,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.03191502100003163,
+      "products": 8192,
+      "cpu_s": 0.031782135,
+      "preemptions": 12,
+      "voluntary": 3
+    },
+    {
+      "block": 2,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.02701156499983881,
+      "products": 8192,
+      "cpu_s": 0.045893724999999996,
+      "preemptions": 1,
+      "voluntary": 638
+    },
+    {
+      "block": 3,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.03347386600012214,
+      "products": 8192,
+      "cpu_s": 0.058321545,
+      "preemptions": 2,
+      "voluntary": 787
+    },
+    {
+      "block": 3,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.03335651200018219,
+      "products": 8192,
+      "cpu_s": 0.033199422,
+      "preemptions": 14,
+      "voluntary": 8
+    },
+    {
+      "block": 3,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.029195735000030254,
+      "products": 8192,
+      "cpu_s": 0.046589967999999995,
+      "preemptions": 1,
+      "voluntary": 831
+    },
+    {
+      "block": 3,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.04489408400013417,
+      "products": 8192,
+      "cpu_s": 0.044744903,
+      "preemptions": 15,
+      "voluntary": 7
+    },
+    {
+      "block": 4,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.03431223899997349,
+      "products": 8192,
+      "cpu_s": 0.066458589,
+      "preemptions": 0,
+      "voluntary": 511
+    },
+    {
+      "block": 4,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.045472229000097286,
+      "products": 8192,
+      "cpu_s": 0.045341352,
+      "preemptions": 16,
+      "voluntary": 6
+    },
+    {
+      "block": 4,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.025355163000085668,
+      "products": 8192,
+      "cpu_s": 0.049915483,
+      "preemptions": 1,
+      "voluntary": 22
+    },
+    {
+      "block": 4,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.02822691999995186,
+      "products": 8192,
+      "cpu_s": 0.028132669,
+      "preemptions": 13,
+      "voluntary": 6
+    },
+    {
+      "block": 5,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.028562167000018235,
+      "products": 8192,
+      "cpu_s": 0.028439787,
+      "preemptions": 12,
+      "voluntary": 5
+    },
+    {
+      "block": 5,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.03421747599986702,
+      "products": 8192,
+      "cpu_s": 0.066386992,
+      "preemptions": 1,
+      "voluntary": 531
+    },
+    {
+      "block": 5,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.05717308699991008,
+      "products": 8192,
+      "cpu_s": 0.057026854,
+      "preemptions": 16,
+      "voluntary": 4
+    },
+    {
+      "block": 5,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.026107621999926778,
+      "products": 8192,
+      "cpu_s": 0.050019677,
+      "preemptions": 1,
+      "voluntary": 132
+    },
+    {
+      "block": 6,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.043907255000021905,
+      "products": 8192,
+      "cpu_s": 0.068447075,
+      "preemptions": 1,
+      "voluntary": 444
+    },
+    {
+      "block": 6,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.043215002999886565,
+      "products": 8192,
+      "cpu_s": 0.041811695999999995,
+      "preemptions": 13,
+      "voluntary": 5
+    },
+    {
+      "block": 6,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.03480327700003727,
+      "products": 8192,
+      "cpu_s": 0.066331751,
+      "preemptions": 1,
+      "voluntary": 477
+    },
+    {
+      "block": 6,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.05314920300020276,
+      "products": 8192,
+      "cpu_s": 0.052946983,
+      "preemptions": 11,
+      "voluntary": 4
+    },
+    {
+      "block": 7,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": true,
+      "wall_s": 0.05864795000002232,
+      "products": 8192,
+      "cpu_s": 0.058391392,
+      "preemptions": 21,
+      "voluntary": 6
+    },
+    {
+      "block": 7,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": false,
+      "wall_s": 0.029349628000090888,
+      "products": 8192,
+      "cpu_s": 0.048566882000000006,
+      "preemptions": 1,
+      "voluntary": 678
+    },
+    {
+      "block": 7,
+      "cpus": [
+        7,
+        7
+      ],
+      "rotate": false,
+      "wall_s": 0.03580466699986573,
+      "products": 8192,
+      "cpu_s": 0.035639018999999994,
+      "preemptions": 13,
+      "voluntary": 5
+    },
+    {
+      "block": 7,
+      "cpus": [
+        7,
+        8
+      ],
+      "rotate": true,
+      "wall_s": 0.029547649000051024,
+      "products": 8192,
+      "cpu_s": 0.053191777999999995,
+      "preemptions": 0,
+      "voluntary": 670
+    }
+  ]
+}

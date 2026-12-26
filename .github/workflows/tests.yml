@@ -2,6 +2,8 @@ name: CPU smoke tests
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+env:
+  OPENVINO_TELEMETRY_OPTOUT: '1'
 jobs:
   unit:
     strategy:
@@ -26,6 +28,14 @@ jobs:
       - name: Test packed BGE on a manual run
         if: github.event_name == 'workflow_dispatch' && runner.os == 'Linux'
         run: python fast_demo.py --check
+      - name: Validate the CPU planning loop
+        if: runner.os == 'Linux'
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+        run: |
+          python lab.py --run local-results/lab.json --traffic burst --clients 8 --p95-ms 500
+          python lab.py --verify local-results/lab.json
       - name: Verify container configuration
         if: runner.os == 'Linux'
         run: docker compose config --quiet

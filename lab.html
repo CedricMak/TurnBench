@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurnBench · CPU Lab</title>
+<style>
+:root{--bg:#f3f6f8;--navy:#102635;--ink:#132d3d;--muted:#536b78;--line:#dae4e9;--teal:#007965;--mint:#d9f5ec;--blue:#3567c4;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 system-ui,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}
+button{border:0;background:none}button:disabled{cursor:default;opacity:.55}
+.runconfig{display:block;white-space:normal;overflow-wrap:anywhere;color:var(--teal);margin-top:10px;font-size:13px}
+:focus-visible{outline:3px solid #538ced;outline-offset:3px}
+nav,main{max-width:1210px;margin:auto;padding:0 28px}
+header{background:var(--navy);color:#e9f3f6}
+nav,.row,.brand,.tools,.pill,.tabs,.pair{display:flex;align-items:center}
+nav,.brand{gap:25px}nav{min-height:68px;flex-wrap:wrap}
+.brand{gap:10px;font-size:21px;letter-spacing:-.6px}
+nav a,nav button{font-size:14px;color:#b8cdd6}nav a.here{color:#6ee4c6;font-weight:650}
+#lang{margin-left:auto;border:1px solid #49606e;border-radius:7px;padding:3px 12px;color:white}
+main{padding-top:32px;padding-bottom:56px}
+.row{justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,34px);letter-spacing:-1px;line-height:1.3}
+h2{font-size:18px;letter-spacing:-.2px}small,.note{color:var(--muted);font-size:13px}
+p{color:var(--muted)}.lede{margin-top:7px;font-size:14px}
+#history{max-width:100%;font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:22px;margin-top:25px}
+.left,.right{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:23px;box-shadow:0 2px 5px #14364d04}
+legend,label,.caption{font-size:13px;font-weight:600;display:block;margin-bottom:7px}
+fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}
+fieldset:first-of-type{margin-top:22px}
+legend{padding:0}select,input[type=number]{padding:10px 12px;background:white;border:1px solid #c9d7de;border-radius:8px;max-width:100%}
+form select,form input[type=number]{width:100%;font-size:14px}
+.radios{display:flex;gap:5px}
+.radios label{position:relative;flex:1;margin:0}
+.radios input{position:absolute;opacity:0;width:1px;height:1px}
+.radios span{display:block;text-align:center;padding:9px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer;font:600 15px var(--mono)}
+.radios input:checked+span{background:#ecfaf6;border-color:var(--teal);color:var(--teal)}
+.radios input:focus-visible+span{outline:3px solid #538ced}
+.primary{background:var(--teal);font-weight:650;color:white;border-radius:9px;width:100%;padding:12px;margin-bottom:9px}
+.primary:hover{background:#006451}
+#cancel{color:#a33524;background:#fff3f1}
+.pill{font-size:12px;font-weight:600;gap:7px;border-radius:20px;color:var(--teal);background:#e4f7f0;line-height:1.5;padding:5px 11px}
+.pill:before{content:"";background:currentColor;border-radius:50%;width:7px;height:7px}
+.pill[data-status=failed],.pill[data-status=cancelled]{background:#fff0df;color:#97500e}
+#cpu{font-size:14px;font-weight:600;overflow-wrap:anywhere;margin:10px 0 4px}
+#result{border-top:4px solid #12977d}
+.tabs{gap:2px;padding:3px;background:var(--bg);border-radius:8px}
+.tabs button{padding:5px 10px;font-weight:600;font-size:13px;color:var(--muted);border-radius:6px}
+.tabs button[aria-pressed=true]{color:var(--teal);box-shadow:0 1px 4px #1232;background:white}
+#context{margin:12px 0;font-size:14px}
+#hint{display:block;margin-top:8px}
+#callout{padding:17px 18px;background:#edf8f5;border-radius:11px;border-left:3px solid #198875;margin-top:18px}
+#callout b{font-size:17px}#callout p{font-size:14px;margin-top:5px;color:#325d57}
+#callout.warn{background:#fff6e9;border-color:#c2811e}#callout.warn p{color:#815c28}
+#plot{display:grid;gap:16px;margin:23px 0}
+.bar{display:grid;grid-template-columns:126px 1fr 82px;gap:12px;align-items:center;font-size:14px}
+.bar span:last-child{text-align:right;font:600 15px var(--mono)}
+.rail{border-radius:4px;height:15px;background:#eff3f6;overflow:hidden}
+.fill{height:100%;border-radius:4px;background:#8da3b2}
+.fill.packed{background:var(--blue)}.fill.hybrid{background:#0c977d}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-top:15px;gap:12px}
+.metric b{font:600 21px/1.5 var(--mono);display:block;margin-top:3px}
+.metric small{display:block}
+.tools{gap:14px;flex-wrap:wrap}
+#export{font-size:14px;color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#log{list-style:none;margin:10px 0 0;padding:0}
+#log li{padding:11px 0;border-top:1px solid #edf1f4;display:flex;gap:14px;font-size:14px;align-items:baseline}
+#log time{font:12px var(--mono);color:var(--muted);min-width:53px}
+#log .dot{border-radius:50%;width:8px;height:8px;flex:none;background:#19997f}
+#log span:last-child{overflow-wrap:anywhere}
+details{margin-top:16px;font-size:13px}
+summary{color:var(--teal);font-weight:650}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+td,th{text-align:right;border-bottom:1px solid var(--line);padding:10px 6px}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+.scroll{overflow-x:auto}
+#notice{color:#a33524;margin-top:10px}
+#notice:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}nav,main{padding-left:17px;padding-right:17px}nav{gap:16px;padding-top:14px;padding-bottom:14px}.panel{padding:18px}.left{display:grid;grid-template-columns:1fr}.bar{grid-template-columns:100px 1fr 67px;gap:7px}.bar span{font-size:13px}.bar span:last-child{font-size:13px}.metric b{font-size:17px}.metrics{gap:6px}.brand{font-size:18px}#lang{padding:3px 8px}.machine{display:none}#log li{gap:8px}main{padding-top:22px}.grid{margin-top:16px}.metric small{font-size:12px}nav a{font-size:13px}}
+@media(max-width:560px){nav{gap:12px}.brand{width:calc(100% - 82px)}#lang{order:-1;position:absolute;right:17px;top:13px}nav a{margin-right:12px}.panel{padding:16px}.radios span{padding:10px 0}h2{font-size:17px}#history{width:100%}.bar{grid-template-columns:90px 1fr 62px}#log time{min-width:45px}}
+</style>
+</head>
+<body>
+<header><nav>
+<strong class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 8h24M6 15h12M6 22h7" stroke="#72e6c4" stroke-width="4" stroke-linecap="round"/><path d="M24 15v11m-5-5 5 5 5-5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>TurnBench</strong>
+<a href="/lab" class="here" aria-current="page" data-en="CPU Lab">性能实验室</a><a href="/" data-en="Search">检索</a><a href="/calibration" data-en="Batch check">批量验证</a><a href="/docs">API</a>
+<button id="lang">English</button></nav></header>
+<main>
+<div class="row"><div><h1 data-en="Find a CPU configuration">选择 CPU 推理配置</h1>
+<p class="lede" data-en="Set a target. Compare local workers and verify the ordered top three against FP32.">设定目标，实测本机性能，逐条比对 FP32 前三名及顺序。</p></div>
+<select aria-label="Report history" id="history"></select></div>
+<div id="notice" role="alert"></div>
+<div class="grid">
+<div class="left">
+<form class="panel" id="config">
+<div class="row"><h2 data-en="Experiment">实验设置</h2><span class="pill" id="state" role="status"></span></div>
+<fieldset><label for="objective" data-en="Optimize for">优化目标</label><select id="objective">
+<option value="throughput" data-en="Higher throughput">提高吞吐量</option>
+<option value="latency" data-en="Lower P95 latency">降低 P95 延迟</option>
+<option value="cpu" data-en="Less CPU time per query">降低单次查询 CPU 开销</option></select></fieldset>
+<fieldset><legend data-en="Concurrent clients">并发客户端</legend><div class="radios">
+<label><input type="radio" name="clients" value="1"><span>1</span></label>
+<label><input type="radio" name="clients" value="8"><span>8</span></label>
+<label><input type="radio" name="clients" value="32" checked><span>32</span></label>
+<label><input type="radio" name="clients" value="64"><span>64</span></label></div></fieldset>
+<fieldset><label for="traffic" data-en="Query pattern">流量模式</label>
+<select id="traffic"><option value="cyclic" data-en="Cycle through 16 questions">16 条问题循环发送</option>
+<option value="burst" data-en="Repeat each question four times">每条连续重复 4 次</option></select></fieldset>
+<fieldset><label for="slo" data-en="P95 limit (ms)">P95 上限（毫秒）</label>
+<input id="slo" type="number" min="1" max="5000" required step="1" value="250"></fieldset>
+<button id="start" class="primary" type="submit" data-en="Run locally  →">开始本机实验  →</button>
+<button id="cancel" class="primary" hidden type="button" data-en="Stop experiment">停止实验</button>
+<p class="note" data-en="48 Chinese questions · 6 documents · Local workers only. Your serving settings stay unchanged.">48 条中文问题 · 6 篇文档 · 仅在本地执行，不修改服务配置。</p>
+</form>
+<section class="panel machine"><h2 data-en="Local CPU">本机 CPU</h2><div id="cpu"></div><small id="system"></small></section>
+</div>
+<div class="right">
+<section id="result" class="panel">
+<div class="row"><h2 id="headline"></h2><div class="tools"><div class="tabs" id="tabs">
+<button type="button" data-key="qps" data-en="QPS ↑">吞吐 ↑</button>
+<button type="button" data-key="p95" data-en="P95 ↓">P95 ↓</button>
+<button type="button" data-key="cpu_ms" data-en="CPU ↓">CPU ↓</button></div><a id="export" hidden data-en="Export JSON">导出 JSON</a></div></div>
+<p id="context"></p>
+<div id="controls" class="tools"><select id="platform" aria-label="Reference hardware">
+<option value="intel">Intel Core i7-8700B</option><option value="epyc">AMD EPYC 9V74</option></select>
+<select id="level" aria-label="Reference workload"></select></div>
+<div id="callout" aria-live="polite"><b id="verdict"></b><p id="reason"></p></div>
+<code class="runconfig" id="command" hidden></code>
+<div id="plot"></div>
+<div id="metrics" class="metrics"></div>
+<small id="hint"></small>
+<details id="details"><summary data-en="View trial data">查看每轮数据</summary><div class="scroll"><table id="trials"></table></div></details>
+</section>
+<section class="panel"><div class="row"><h2 id="traceTitle"></h2><small id="duration"></small></div><ul id="log"></ul></section>
+</div>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+let en=false, metric='qps', index, ref, job=null, active=null, serial=0, timer=null, posting=false;
+const t=(z,e)=>en?e:z, num=n=>n==null?'—':n.toFixed(2), units={qps:'QPS',p95:'ms',cpu_ms:'ms / req'};
+const staticText=Array.from(document.querySelectorAll('[data-en]'),n=>[n,n.textContent]);
+function state(key){
+ return ({running:t('运行中','Running'),complete:t('已完成','Complete'),failed:t('失败','Failed'),cancelled:t('已停止','Stopped'),cancelling:t('停止中','Stopping'),ready:t('就绪','Ready')})[key]
+}
+function nameOf(k){
+ return ({baseline:t('原始模型','Original'),packed:'Packed FIFO',hybrid:'Hybrid','ort-fifo':'ORT FIFO','ov-cls':'OpenVINO'})[k]||k?.replace('packed-','Hybrid ×').replace('fifo-','FIFO ×')||'—'
+}
+function note(why){
+ const reasons={
+ reference:['建立原始模型基线','Measure the original model'],reduce_threads:['先测较少线程','Start with fewer threads'],use_budget:['尝试可用线程预算','Try the thread budget'],
+ isolate_queue:['同线程比较 FIFO 与混合调度','Compare FIFO at the same thread count'],check_cpu_cost:['对照 OpenVINO 的 CPU 开销','Compare CPU cost with OpenVINO'],try_backend:['改测另一推理后端','Probe the alternative backend'],
+ adjust_threads:['根据上一轮调整线程数','Adjust threads after the last probe'],holdout:['独立复核','Independent check'],
+ both_won:['两组复核都满足延迟上限，前三名顺序一致，目标指标均改善至少 5%。','Both checks met the P95 limit, preserved the top three and improved the objective by at least 5%.'],
+ only_feasible:['基线未满足延迟上限，候选配置两组复核均达标。','The baseline missed the limit. The candidate met it on both checks.'],
+ guarded:['没有候选配置通过质量和延迟检查，保留基线。','No alternative passed the quality and latency checks. Keep the baseline.'],
+ inconclusive:['两组数据未能同时证明有稳定收益，保留基线。','The improvement did not hold across both checks. Keep the baseline.'],
+ no_feasible:['基线和候选均未通过全部约束。保留原服务配置。','No tested configuration passed all checks. Serving settings are unchanged.']};
+ return reasons[why]?.[en?1:0]||why
+}
+function chart(rows){
+ $('plot').replaceChildren();const max=Math.max(...rows.map(r=>r[metric]),.001);
+ for(const r of rows){const row=el('div',null,'bar'),rail=el('div',null,'rail'),bar=el('div',null,'fill '+r.color);
+ bar.style.width=(100*r[metric]/max)+'%';rail.append(bar);row.append(el('span',nameOf(r.name)),rail,el('span',num(r[metric])));$('plot').append(row)}
+ $('hint').textContent=rows.length?units[metric]+' · '+(metric==='qps'?t('越高越好','Higher is better'):t('越低越好','Lower is better')):''
+}
+function metrics(entries){$('metrics').replaceChildren();for(const [label,value] of entries){const n=el('div',null,'metric');n.append(el('small',label),el('b',value));$('metrics').append(n)}}
+function message(title,body,warn=false){$('verdict').textContent=title;$('reason').textContent=body;$('callout').classList.toggle('warn',warn)}
+function log(time,text){const n=el('li');n.append(el('time',time),el('span',null,'dot'),el('span',text));$('log').append(n)}
+function reference(){
+ const data=ref[$('platform').value];
+ $('headline').textContent=t('已记录的 T2 实验','Recorded T2 study');
+ $('context').textContent=t('参考数据 · 8,192 篇文档 · 每组两轮 · 单机 HTTP','Reference · 8,192 documents · Two runs per setting · Local HTTP');
+ let old=$('level').value||'32,1';$('level').replaceChildren();
+ for(const [c,k] of [[1,1],[8,1],[32,1],[64,1],[32,4]])$('level').add(new Option(t(c+' 并发 · '+(k===1?'不同查询':'每条重复 4 次'),c+' clients · '+(k===1?'Distinct':'Four copies')),[c,k].join(',')));
+ $('level').value=old;
+ const rows=data.trials.filter(r=>r.slice(1,3).join(',')===old).map(([name,c,k,qps,p95])=>({name,qps,p95,color:name}));
+ const [,a,b]=rows, change=100*(b[metric]/a[metric]-1);
+ const windowRows=data.actions.filter(r=>r.clients+','+r.copies===old);
+ const shared=windowRows.reduce((s,r)=>s+r.shared,0), deferred=windowRows.reduce((s,r)=>s+r.deferred,0);
+ let explanation=shared||deferred?t('两轮共合并 '+shared+' 条，延后分批 '+deferred+' 条。与相同线程的 Packed FIFO 对照。','Across both rounds, '+shared+' shared and '+deferred+' deferred rows. Compared to equal-thread Packed FIFO.'):t('本组未触发合并或重排。两种策略实际执行相同，差值不能归因于调度。','No sharing or reordering occurred. This difference cannot be attributed to scheduling.');
+ if(b.p95>a.p95*1.05)explanation+=t(' 注意，P95 也上升了 '+((b.p95/a.p95-1)*100).toFixed(1)+'%。',' P95 also rose '+((b.p95/a.p95-1)*100).toFixed(1)+'%.');
+ message('Hybrid  '+(change>0?'+':'')+change.toFixed(1)+'%  '+(metric==='qps'?'QPS':'P95'),
+ explanation,b.p95>a.p95*1.05||(metric==='qps'?change<0:change>0));
+ chart(rows);metrics([[t('全实验请求','All requests'),data.requests.toLocaleString('en-US')],[t('前十名顺序差异','Top-10 changes'),'0'],[t('请求失败','Failures'),'0']]);
+ $('traceTitle').textContent=t('如何理解这组实验','Reading this experiment');
+ $('duration').textContent='BGE-small-zh · FP32';
+ log('01',t('原始模型使用 2 线程。Packed FIFO 和 Hybrid 使用同一个 '+data.threads+' 线程优化模型。','Original uses two threads. Packed FIFO and Hybrid share the same '+data.threads+'-thread graph.'));
+ log('02',t('Hybrid 在队列中比较分组成本，合并同批完全相同的请求，接近截止时间时优先按到达顺序执行。','Hybrid compares grouping costs, shares exact duplicates and preserves arrival order near deadlines.'));
+ log('03',t('参考数据来自已完成的 T2 实验。本机实验使用独立的六文档示例，两者不能直接比较。','The local demo uses a separate six-document fixture. Its timings cannot be compared with this T2 study.'));
+}
+function local(){
+ const events=job.events, trials=events.filter(r=>r.event==='trial'), ok=trials.filter(r=>!r.error), g=job.goal;
+ const completed=job.status==='complete', d=job.report?.decision;
+ $('headline').textContent=t('本机实测','Local experiment');
+ $('context').textContent=[t('6 篇文档','6 documents'),t(g.clients+' 并发',g.clients+' clients'),g.traffic==='burst'?t('连续重复','Bursts'):t('循环查询','Cyclic'),'P95 ≤ '+g.p95_ms+' ms',({throughput:'QPS ↑',latency:'P95 ↓',cpu:'CPU ↓'})[g.objective]].join(' · ');
+ if(completed)message(d.choice?t('推荐配置  ','Recommendation  ')+nameOf(d.choice):t('没有合格配置','No eligible configuration'),note(d.reason),!d.choice);
+ else if(job.status==='failed')message(t('实验未完成','Experiment failed'),job.error+' · '+t('查看本地日志后重试。','Check the local logs and retry.'),true);
+ else if(job.status==='cancelled')message(t('已停止','Stopped'),t('保留已测记录，不作推荐。','Partial results only. No recommendation.'),true);
+ else {
+ const e=events.filter(e=>e.event==='start').at(-1);
+ message(e?nameOf(e.name)+' · '+note(e.why):t('正在核对模型和索引','Checking model and index'),t('筛选后按相反顺序进行两轮复核。','Two confirmation rounds will alternate the worker order.'));
+ }
+ if(d?.choice){
+   const key=d.choice;
+   $('command').hidden=false;
+   $('command').textContent=(key.startsWith('packed-')||key.startsWith('fifo-'))?
+    'python fast_demo.py --threads '+key.split('-')[1]+' --dispatch '+(key.startsWith('fifo-')?'fifo':'hybrid'):
+    'TURN_BUNDLE=local-results/fast-demo TURN_MODE=fp TURN_THREADS=2 TURN_BATCH=16 TURN_QUEUE=128 TURN_TIMEOUT_MS=5000 TURN_BACKEND='+(key==='ov-cls'?'ov-cls TURN_DISPATCH=hybrid':'ort TURN_DISPATCH=fifo')+' python -m uvicorn turn_api:app --host 127.0.0.1 --port 18771 --no-access-log'
+ }
+ const split=completed?ok.filter(r=>r.phase!=='screen'):ok.filter(r=>r.phase==='screen');
+ const groups=[];
+ for(const name of new Set(split.map(r=>r.name))){
+ const part=split.filter(r=>r.name===name), avg=k=>part.reduce((s,r)=>s+r[k],0)/part.length;
+ if(completed&&part.length!==2)continue;
+ groups.push({name,color:name==='ort-fifo'?'baseline':'hybrid',qps:avg('qps'),p95:avg('p95'),cpu_ms:avg('cpu_ms')})
+ }
+ chart(groups);
+ if(groups.length)$('hint').textContent+=' · '+(completed?t('复核 A、B 两轮均值','Mean of checks A and B'):t('筛选记录','Screening data'));
+ const sum=k=>ok.reduce((s,r)=>s+r[k],0);
+ metrics([[t('计时请求','Timed requests'),sum('n')],[t('前三名顺序差异','Top-3 changes'),sum('changed')],[t('失败轮次','Failed trials'),trials.length-ok.length]]);
+ $('details').hidden=!trials.length;
+ const table=$('trials');table.replaceChildren();
+ const add=(values,tag)=>{const r=el('tr');for(const v of values)r.append(el(tag,v));table.append(r)};
+ add([t('配置','Config'),t('轮次','Phase'),'QPS','P95 ms','CPU ms/req',t('合并','Shared'),'RSS MiB',t('差异','Changes')],'th');
+ for(const r of trials)add([nameOf(r.name),r.phase,num(r.qps),num(r.p95),num(r.cpu_ms),r.metrics?.coalesced??'—',num(r.rss_mib),r.changed??r.error],'td');
+ $('traceTitle').textContent=t('决策与工具调用','Decisions & tools');
+ $('duration').textContent=job.seconds!=null?num(job.seconds)+' s':state(job.status);
+ for(const e of events){
+ let what='';
+ if(e.event==='fixture')what=t('校验模型、索引和 FP32 参考答案','Check model, index and FP32 reference');
+ if(e.event==='start')what=e.phase+' · '+nameOf(e.name)+' · '+note(e.why);
+ if(e.event==='trial')what=e.error?t('测量失败 ','Probe failed ')+e.error:num(e.qps)+' QPS · P95 '+num(e.p95)+' ms · '+(e.qualified?t('达标','Eligible'):t('未达标','Rejected'));
+ if(e.event==='select')what=e.name?t('进入复核 ','Confirm ')+nameOf(e.name):t('仅复核基线','Check baseline only');
+ if(e.event==='decision')what=note(e.reason);
+ if(what)log(e.at.toFixed(1)+' s',what)
+ }
+ $('export').hidden=!completed;
+ if(completed)$('export').href='/lab/jobs/'+job.id+'/export'
+}
+function render(){
+ if(!index||!ref)return;
+ $('log').replaceChildren();$('command').hidden=true;$('export').hidden=true;$('controls').hidden=!!job;$('details').hidden=true;
+ $('system').textContent=t('候选线程上限 ','Thread budget ')+index.host.thread_budget+' · Python '+index.host.python;
+ $('cpu').textContent=index.host.cpu;
+ const busy=!!active;
+ $('start').hidden=busy;$('start').disabled=posting;
+ $('cancel').hidden=!busy;$('cancel').disabled=posting||job?.status==='cancelling';
+ $('state').dataset.status=job?.status||'ready';$('state').textContent=state(job?.status||'ready');
+ document.querySelectorAll('fieldset').forEach(f=>f.disabled=busy||posting);
+ $('history').disabled=busy||posting;
+ $('history').replaceChildren(new Option(t('查看 T2 参考数据','View T2 reference'),''));
+ for(const j of index.jobs)$('history').add(new Option(state(j.status)+' · '+j.goal.clients+' × '+j.goal.objective+' · '+j.id.slice(0,6),j.id));
+ $('history').value=job?.id||'';
+ if(!job&&metric==='cpu_ms')metric='qps';
+ document.querySelectorAll('[data-key]').forEach(b=>{b.hidden=!job&&b.dataset.key==='cpu_ms';b.setAttribute('aria-pressed',String(b.dataset.key===metric))});
+ if(job)local();else reference()
+}
+async function api(path='',options={}){
+ const r=await fetch('/lab/jobs'+path,{cache:'no-store',...options,headers:{'Content-Type':'application/json','X-TurnBench-Lab':'1'}});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ return r.json()
+}
+async function refresh(key){
+ const id=++serial;clearTimeout(timer);
+ try{
+ const data=await api();
+ const selected=data.active||(key===undefined?data.jobs[0]?.id:key);
+ const result=selected&&data.jobs.some(j=>j.id===selected)?await api('/'+selected):null;
+ if(id!==serial)return;
+ if(result&&result.id!==job?.id){
+   const g=result.goal;
+   $('objective').value=g.objective;$('traffic').value=g.traffic;$('slo').value=g.p95_ms;$('config').elements.clients.value=String(g.clients);
+   metric={throughput:'qps',latency:'p95',cpu:'cpu_ms'}[g.objective];
+ }
+ index=data;active=data.active;job=result;$('notice').textContent='';render();
+ if(active)timer=setTimeout(()=>refresh(active),650)
+ }catch(err){if(id===serial){$('notice').textContent=err.message+ t(' · 正在重连',' · Retrying');timer=setTimeout(()=>refresh(key),2500)}}
+}
+$('history').onchange=()=>refresh($('history').value);
+$('level').onchange=render;$('platform').onchange=render;
+$('tabs').onclick=e=>{if(e.target.dataset.key){metric=e.target.dataset.key;render()}};
+$('lang').onclick=()=>{en=!en;document.documentElement.lang=en?'en':'zh-CN';$('lang').textContent=en?'中文':'English';for(const [n,cn] of staticText)n.textContent=en?n.dataset.en:cn;render()};
+async function submit(stop){
+ if(posting||!index)return;
+ posting=true;render();
+ const goal={objective:$('objective').value,traffic:$('traffic').value,clients:Number($('config').elements.clients.value),p95_ms:Number($('slo').value)};
+ try{
+ const j=stop?await api('/'+active,{method:'DELETE'}):await api('',{method:'POST',body:JSON.stringify(goal)});
+ if(!stop)metric={throughput:'qps',latency:'p95',cpu:'cpu_ms'}[goal.objective];
+ await refresh(j.id);
+ if(!stop&&window.innerWidth<851)$('result').scrollIntoView()
+ }catch(e){await refresh();$('notice').textContent=e.message}
+ finally{posting=false;render()}
+}
+$('config').onsubmit=e=>{e.preventDefault();submit(false)};
+$('cancel').onclick=()=>submit(true);
+async function init(){
+ try{
+ const response=await fetch('/lab/reference');
+ if(!response.ok)throw Error('HTTP '+response.status);
+ ref=await response.json();await refresh()
+ }catch(err){$('notice').textContent=err.message;setTimeout(init,3000)}
+}
+init();
+</script>
+</body>
+</html>
