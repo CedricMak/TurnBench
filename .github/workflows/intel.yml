@@ -1,0 +1,21 @@
+name: Intel CPU retrieval
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 openvino==2025.4.1 onnxruntime==1.23.2 tokenizers==0.22.2
+      - run: python intel_retrieval.py --require-intel
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intel-retrieval
+          path: local-results/retrieval.json
+          if-no-files-found: error
