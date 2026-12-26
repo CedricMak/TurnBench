@@ -34,7 +34,7 @@ def main():
         files = {name: args.bundle/name for name in BUNDLE}
     else:
         if args.mode != 'fp':
-            p.error('Use FP32 for custom corpora. Replay calibration is T2-specific.')
+            p.error('For custom corpora omit --mode and optionally supply --queries for calibration.')
         args.cache.mkdir(exist_ok=True, parents=True)
         files = {name: fetch(args.cache, name) for name in ('fp32.onnx', 'tokenizer.json')}
         files['documents.json'] = args.documents

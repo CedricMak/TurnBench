@@ -16,6 +16,8 @@ docker compose -p turnbench-local down
 
 停止后数据卷仍保留。重新执行启动命令即可恢复。加上 `down -v` 会删除对应项目的数据卷，请先保留原始文档。
 
+[用独立测试集比较 HTTP 延迟与检索准确率](BATCH.md#中文步骤)。
+
 ## 批量查询与校准
 
 按[本地校准指南](CALIBRATION.md#本地校准)启用自动选择。访问 /calibration 或 GET /profile 查看实测数据、启用批量、抽检次数和停用原因。POST /batch 接受 {"queries":["恢复笔记","导出文档"],"k":3}，默认 k 为 3，单条 /search 默认为 5。可传 timeout_ms 设置整批时限。请求体最多 16 KiB，条数下限为 1，上限取 32、队列容量和批量限制的最小值。整批独立执行，队列剩余空间不足则返回 429。results 按输入顺序返回。fallback 表示候选模型出错或抽检失败后返回 FP32。

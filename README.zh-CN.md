@@ -12,6 +12,8 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 [用自己的查询校准](CALIBRATION.md#本地校准)，按批量比较前 k 名顺序、张量误差和延迟。[示例实测](evidence/corpus-demo.json)只有批量 8 通过。
 
+[用独立测试集比较 HTTP 延迟与检索准确率](BATCH.md#中文步骤)。
+
 ![本地中文检索](demo/retrieval.png)
 
 [中文部署与压测说明](HTTP.zh-CN.md) · [并发与动态合批](T2_LOAD.zh-CN.md) · [自适应复核](T2_ADAPTIVE.md) · [公开检索子集](T2_RESULTS.md)

@@ -16,6 +16,8 @@ docker compose -p turnbench-local down
 
 The demo should return `restore`. Stopping retains the project volume. Restart with the same deploy command. Running `down -v` also deletes that project's stored index and model copies. Keep your original corpus separately.
 
+[Compare HTTP latency and retrieval accuracy on held-out queries](BATCH.md).
+
 ## Batch requests and optional calibration
 
 [Calibrate on local queries](CALIBRATION.md) and inspect /calibration or GET /profile for measurements, active sizes, audits and disabled routes. POST /batch accepts {"queries":["one","two"],"k":3}. The default k is 3 here and 5 for /search. An optional timeout_ms covers the group. The 16 KiB body limit applies. Submit 1 to min(32, queue, batch limit) rows. The queue accepts the entire group or returns 429 when busy. Groups run separately and results are returned in input order under results. The fallback path indicates a candidate error or failed live check. Metrics include turnbench_auto_sizes and turnbench_auto_disabled in auto mode.

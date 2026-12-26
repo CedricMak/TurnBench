@@ -43,6 +43,7 @@ class Search(BaseModel):
 
 class BatchSearch(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
+    force_fp32: bool = False
     queries: list[str] = Field(min_length=1, max_length=32)
     k: int = Field(default=3, ge=1, le=10)
     timeout_ms: int | None = Field(default=None, ge=1, le=60000)
@@ -158,6 +159,7 @@ class Pending:
     deadline: float
     future: asyncio.Future
     group: object = None
+    force_fp32: bool = False
 
 
 class Scheduler:
@@ -200,7 +202,8 @@ class Scheduler:
             raise HTTPException(429, 'Queue full', headers={'Retry-After': '1'}) from None
         group = object() if bulk else None
         loop = asyncio.get_running_loop()
-        pending = [Pending(q, req.k, start, start+timeout, loop.create_future(), group) for q in texts]
+        pending = [Pending(q, req.k, start, start+timeout, loop.create_future(), group,
+                           bulk and req.force_fp32) for q in texts]
         self.queue.extend(pending)
         self.wake.set()
         try:
@@ -246,7 +249,9 @@ class Scheduler:
                 continue
             adaptive = self.mode == 'adaptive' or (
                 self.mode == 'switch' and self.policy.choose([j.arrival for j in live]))
-            if self.mode == 'auto':
+            if live[0].force_fp32:
+                adaptive = False
+            elif self.mode == 'auto':
                 adaptive = self.infer.allows(len(live), max(j.k for j in live))
             self.active.set(len(live))
             self.batches.observe(len(live))

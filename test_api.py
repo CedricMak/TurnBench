@@ -50,6 +50,13 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('single', (await self.client.get('/profile')).text)
         self.assertIn('/batch', (await self.client.get('/calibration')).text)
 
+    async def test_explicit_reference_is_isolated(self):
+        async def send(value):
+            return await self.client.post('/batch', json=dict(queries=['q'], force_fp32=value))
+        replies = await asyncio.gather(send(True), send(False), send('true'))
+        self.assertEqual([r.json()['results'][0]['path'] for r in replies[:2]], ['fp', 'replay'])
+        self.assertEqual(replies[2].status_code, 422)
+
     async def test_bulk_validation(self):
         for rows in ([], ['q', ' '], ['a']*33, ['a'*1025], [42]):
             r = await self.client.post('/batch', json={'queries': rows})

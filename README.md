@@ -10,6 +10,8 @@ With Python 3.12 and Docker Compose, run `python3 deploy.py` and open [local sea
 
 [Calibrate on your own queries](CALIBRATION.md) to compare ordered top-k results and latency by batch size. The [demo run](evidence/corpus-demo.json) enabled size 8 alone.
 
+[Compare HTTP latency and retrieval accuracy on held-out queries](BATCH.md).
+
 ![TurnBench local retrieval](demo/retrieval.png)
 
 [HTTP benchmark and deployment](HTTP.md) · [CPU queueing](T2_LOAD.md) · [Selective replay](T2_ADAPTIVE.md) · [Public retrieval subset](T2_RESULTS.md)

@@ -20,6 +20,8 @@ curl -fsS http://127.0.0.1:8010/batch -H 'Content-Type: application/json' \
 
 Without `--queries`, custom data defaults to FP32. The option selects auto mode and cannot be combined with a T2 bundle or a non-default mode. The offline initializer keeps input digests, document IDs, embeddings, models and aggregate measurements. The completed volume excludes input text files. Protect it as private data. Matching inputs reuse the cached measurements. Use a fresh project on a different CPU, after runtime or resource changes, or when changing any input. The server checks the runtime version but cannot detect a moved volume on another CPU.
 
+[Compare HTTP latency and retrieval accuracy on held-out queries](BATCH.md).
+
 ## How to read a decision
 
 - For each batch size (1, 4, 8, 16, 32), the same FP32 index is searched with a BGE encoder using dynamic INT8 for five MatMul nodes. Close scores trigger FP32 replay. The cutoff uses the largest minimum adjacent gap among changed calibration rankings, capped at the 20th percentile of gaps. It includes the gap across the top-k boundary. With no changes only ties replay.

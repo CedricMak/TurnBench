@@ -32,7 +32,7 @@ textarea{box-sizing:border-box;border:1px solid #bccfd6;color:inherit;padding:12
 <section><div class="row"><h2 id="batch"></h2><button id="sample" hidden></button></div>
 <p id="usage"></p>
 <textarea id="texts" rows="5" aria-label="Queries"></textarea>
-<div class="row"><select id="k" aria-label="Top k"></select><button id="run"></button><span id="count"></span></div>
+<div class="row"><select id="k" aria-label="Top k"></select><label><input type="checkbox" id="compare"> <span id="compareLabel"></span></label><button id="run"></button><span id="count"></span></div>
 <div id="hint" role="status"></div><div class="scroll" id="out"></div></section>
 </main>
 <script>
@@ -58,6 +58,7 @@ function paint(){
  $('title').textContent=t('批量检索与验证','Batch retrieval and validation');
  $('batch').textContent=t('批量查询','Batch queries');$('sample').textContent=t('填入 8 条示例','Use 8 examples');
  $('usage').textContent=t('每行一条查询，结果按输入顺序返回。','One query per line. Results keep input order.');
+ $('compareLabel').textContent=t('与 FP32 对照','Compare with FP32');
  $('run').textContent=busy?'…':t('运行','Run');
  $('texts').placeholder=t('在这里输入查询','Enter queries here');
  count();
@@ -83,7 +84,12 @@ function paint(){
  }
  if(last){
   $('hint').textContent=t('请求耗时 ','Request ')+last.ms+' ms';
-  grid('out',[t('查询','Query'),t('文档 ID','Document IDs'),t('执行路径','Path')],last.rows);
+  const cols=[t('查询','Query'),t('文档 ID','Document IDs'),t('执行路径','Path')];
+  if(last.ref){
+   cols.push(t('FP32 对照','FP32 reference'));
+   $('hint').textContent+=' · FP32 '+last.ref.ms+' ms · '+last.changed+t(' 条排序变化（单次计时）',' changed rankings (single trial)');
+  }
+  grid('out',cols,last.rows.map(x=>({cells:x.same?[...x.cells,t('一致','Match')]:x.cells})));
  }
 }
 async function refresh(){
@@ -97,10 +103,21 @@ $('refresh').onclick=()=>refresh().catch(e=>$('hint').textContent=e.message);
 $('run').onclick=async()=>{
  const queries=lines();busy=true;last=null;$('hint').textContent='';$('out').replaceChildren();paint();
  try{
-  const start=performance.now();
-  const res=await fetch('/batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queries,k:+$('k').value})});
-  const data=await res.json();if(!res.ok)throw Error('HTTP '+res.status+' · '+data.detail);
-  last={ms:(performance.now()-start).toFixed(1),rows:data.results.map((v,i)=>({cells:[queries[i],v.ids.join(' · '),v.path.toUpperCase()]}))};
+  const k=+$('k').value, compare=$('compare').checked;
+  async function request(force_fp32){
+   const start=performance.now();
+   const res=await fetch('/batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queries,k,force_fp32})});
+   const data=await res.json();if(!res.ok)throw Error('HTTP '+res.status+' · '+data.detail);
+   return {ms:(performance.now()-start).toFixed(1),results:data.results};
+  }
+  const actual=await request(false),ref=compare?await request(true):null;
+  const rows=actual.results.map((v,i)=>{
+   const cells=[queries[i],v.ids.join(' · '),v.path.toUpperCase()];
+   const same=ref&&JSON.stringify(v.ids)===JSON.stringify(ref.results[i].ids);
+   if(ref&&!same)cells.push(ref.results[i].ids.join(' · '));
+   return {cells,same};
+  });
+  last={ms:actual.ms,ref,rows,changed:rows.filter(x=>!x.same).length};
   await refresh();
  }catch(e){$('hint').textContent=e.message}finally{busy=false;paint()}
 };
