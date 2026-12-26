@@ -2,7 +2,7 @@
 import argparse
 import asyncio
 from collections import Counter
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 import json
 import os
 from pathlib import Path
@@ -194,7 +194,7 @@ def summarize(cases, observations, seconds):
                 passed=not failures and not prefix[-1])
 
 
-async def measure(http, process, cases, concurrency):
+async def measure(http, process, cases, concurrency, clients=None):
     before = await counters(http)
     it = iter(enumerate(cases))
     observations = [None]*len(cases)
@@ -206,11 +206,11 @@ async def measure(http, process, cases, concurrency):
             await asyncio.sleep(.025)
             rss.append(process.memory_info().rss)
 
-    async def sender():
+    async def sender(connection):
         for i, (q, _, _) in it:
             t = perf_counter()
             try:
-                ids, batch = await send(http, q)
+                ids, batch = await send(connection, q)
                 status = None
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
@@ -225,8 +225,8 @@ async def measure(http, process, cases, concurrency):
     try:
         t = perf_counter()
         async with asyncio.TaskGroup() as group:
-            for _ in range(concurrency):
-                group.create_task(sender())
+            for connection in (clients or [http]*concurrency):
+                group.create_task(sender(connection))
         seconds = perf_counter()-t
     finally:
         sampler.cancel()
@@ -252,7 +252,17 @@ def high_water(process):
     return None
 
 
-async def study(root, bundle, require_intel, progress, tune=False, packed=False, scale=False):
+async def persistent(http, process, cases, concurrency, warm):
+    async with AsyncExitStack() as stack:
+        clients = [await stack.enter_async_context(client(http.base_url.port)) for _ in range(concurrency)]
+        async def prepare(conn, q):
+            (await conn.get('/health')).raise_for_status()
+            await send(conn, q)
+        await asyncio.gather(*(prepare(conn, warm[i % len(warm)]) for i, conn in enumerate(clients)))
+        return await measure(http, process, cases, concurrency, clients)
+
+
+async def study(root, bundle, require_intel, progress, tune=False, packed=False, scale=False, steady=False):
     from ordered_replay import cpu_name
     if require_intel:
         import openvino as ov
@@ -264,7 +274,7 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False,
                   threads=2, openblas=1, warm_queries=len(warm), workers=[])
     report.update(uvicorn=uvicorn.__version__, transport='IPv4 TCP_NODELAY asyncio')
     configs = CONFIGS
-    if scale:
+    if scale or steady:
         from cls_model import checked
         from thread_study import available
         if available() < 8:
@@ -273,6 +283,9 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False,
         report['inputs'][derived.name] = digest(derived)
         report['available'] = available()
         configs = SCALE
+        if steady:
+            report['persistent'] = True
+            configs = {k: SCALE[k] for k in ('ort', 'passive8')}
     elif packed:
         configs = PACKED
     elif tune:
@@ -294,16 +307,22 @@ async def study(root, bundle, require_intel, progress, tune=False, packed=False,
     keys = list(configs)
     for block in range(4):
         batch = cases[128*block:128*(block+1)]
-        for key in keys[block:]+keys[:block]:
+        if steady:
+            batch = cases[128*block:]+cases[:128*block]
+        rotate = block % len(keys)
+        for key in keys[rotate:]+keys[:rotate]:
             threads = report['tuning']['selected'] if key in ('threads', 'both') else 2
-            if scale and key != 'ort':
+            if (scale or steady) and key != 'ort':
                 threads = int(key.removeprefix('passive'))
             async with worker(bundle, *configs[key], threads, require_intel) as (http, process, info):
                 for i in range(0, len(warm), 8):
                     await asyncio.gather(*(send(http, q) for q in warm[i:i+8]))
                 info.update(key=key, block=block, runs=[])
                 for c in LEVELS[block:]+LEVELS[:block]:
-                    row = await measure(http, process, batch, c)
+                    if steady:
+                        row = await persistent(http, process, batch, c, warm)
+                    else:
+                        row = await measure(http, process, batch, c)
                     info['runs'].append(row)
                 info['high_water_rss'] = high_water(process)
                 print(block, key, [round(r['qps'], 1) for r in info['runs']],
@@ -320,6 +339,7 @@ def main():
     p.add_argument('--root', type=Path, default=Path('local-results/t2'))
     p.add_argument('--bundle', type=Path, default=Path('local-results/api'))
     group = p.add_mutually_exclusive_group()
+    group.add_argument('--steady', action='store_true', help='Use preconnected clients for 512 rows')
     group.add_argument('--scale', action='store_true', help='Compare 4, 6 and 8 passive threads with ORT')
     group.add_argument('--packed', action='store_true', help='Audit and measure padding removal')
     group.add_argument('--tune', action='store_true', help='Compare ORT thread counts and final-layer CLS')
@@ -327,7 +347,9 @@ def main():
     p.add_argument('--require-intel', action='store_true')
     args = p.parse_args()
     if not args.out:
-        name = 'scale' if args.scale else 'tuned' if args.tune else 'packed' if args.packed else 'online'
+        name = next((k for k in ('steady', 'scale', 'tune', 'packed') if getattr(args, k)), 'online')
+        if name == 'tune':
+            name = 'tuned'
         args.out = Path('local-results')/(name+'.json')
     if os.getenv('OPENBLAS_NUM_THREADS') != '1' or os.name != 'posix':
         p.error('Set OPENBLAS_NUM_THREADS=1 before running on Linux or macOS')
@@ -339,7 +361,7 @@ def main():
 
     def save(data):
         pending.write_text(json.dumps(data, allow_nan=False, separators=(',',':'))+'\n')
-    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune, args.packed, args.scale))
+    result = asyncio.run(study(args.root, args.bundle, args.require_intel, save, args.tune, args.packed, args.scale, args.steady))
     save(result)
     pending.replace(args.out)
     return int(not result['passed'])
