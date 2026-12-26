@@ -6,6 +6,7 @@ import subprocess
 import tarfile
 
 from model_assets import fetch
+from serving_config import BACKENDS, DISPATCH, validate_config
 
 ROOT = Path(__file__).resolve().parent
 BUNDLE = ('fp32.onnx', 'tokenizer.json', 'int8.onnx', 'manifest.json', 'index.npy', 'ids.json')
@@ -21,6 +22,9 @@ def main():
     p.add_argument('--project', default='turnbench-local')
     p.add_argument('--port', type=int, default=8000)
     p.add_argument('--mode', choices=['fp', 'adaptive', 'switch'], default='fp')
+    p.add_argument('--backend', choices=BACKENDS, default='ort')
+    p.add_argument('--dispatch', choices=DISPATCH, default='fifo')
+    p.add_argument('--threads', type=int, default=2)
     p.add_argument('--queue', type=int, default=64)
     p.add_argument('--batch', type=int, default=32)
     p.add_argument('--timeout-ms', type=int, default=1000)
@@ -30,6 +34,10 @@ def main():
         p.error('Invalid port, batch, queue or timeout')
     if args.queries and (args.bundle or args.mode != 'fp'):
         p.error('--queries is only for custom documents, without --bundle or --mode')
+    try:
+        validate_config('auto' if args.queries else args.mode, args.backend, args.dispatch, args.threads)
+    except ValueError as exc:
+        p.error(str(exc))
     if args.bundle:
         files = {name: args.bundle/name for name in BUNDLE}
     else:
@@ -45,7 +53,8 @@ def main():
         if not path.is_file() or path.stat().st_size > 256*1024**2:
             p.error(f'Missing or oversized file: {path.name}')
     env = dict(os.environ, TURN_PORT=str(args.port), TURN_MODE=args.mode, TURN_QUEUE=str(args.queue),
-               TURN_BATCH=str(args.batch), TURN_TIMEOUT_MS=str(args.timeout_ms))
+               TURN_BATCH=str(args.batch), TURN_TIMEOUT_MS=str(args.timeout_ms),
+               TURN_BACKEND=args.backend, TURN_DISPATCH=args.dispatch, TURN_THREADS=str(args.threads))
     compose = ['docker', 'compose', '-f', str(ROOT/'compose.yaml'), '-p', args.project]
     subprocess.run(compose+['build', 'retrieval'], env=env, check=True)
     with subprocess.Popen(compose+['run', '--rm', '-T', '--no-deps', 'seed'],

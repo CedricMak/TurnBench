@@ -113,4 +113,9 @@ def install(stream, root):
 
 
 if __name__ == '__main__':
+    import os
     install(sys.stdin.buffer, Path('/data'))
+    backend = os.environ.get('TURN_BACKEND', 'ort')
+    if backend in ('ort-cls', 'ort-packed', 'ort-passive'):
+        from cls_model import build
+        build(Path('/data/bundle'), packed=backend != 'ort-cls')

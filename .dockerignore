@@ -9,3 +9,8 @@
 !search.html
 !corpus_profile.py
 !calibration.html
+!serving_config.py
+!cls_model.py
+!cpu_runtime.py
+!model_assets.py
+!requirements-ov.txt
