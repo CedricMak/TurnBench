@@ -20,7 +20,7 @@ from t2_prepare import digest
 BATCH = 16
 WINDOW = 64
 WIDTHS = (16, 24, 32, 64)
-BACKENDS = ('ort', 'ov', 'ov-static')
+BACKENDS = ('ort', 'ort-cls', 'ov', 'ov-static')
 
 
 def build(documents, cache, directory):
@@ -59,9 +59,16 @@ def load_bundle(directory):
 class Runtime:
     """Keep one dynamic model or at most four static widths for the whole stream."""
 
-    def __init__(self, path, backend, core=None):
+    def __init__(self, path, backend, core=None, threads=2):
         if backend not in BACKENDS:
             raise ValueError('Unknown backend')
+        if not 1 <= threads <= 64 or (backend.startswith('ov') and threads != 2):
+            raise ValueError('Use 1..64 threads for ORT or 2 for OpenVINO')
+        self.threads = threads
+        self.cls_only = backend == 'ort-cls'
+        if self.cls_only:
+            from cls_model import checked
+            path = checked(path.parent)
         self.path, self.backend, self.core = path, backend, core
         self.models, self.loads = {}, {}
         self.static = backend == 'ov-static'
@@ -69,9 +76,9 @@ class Runtime:
     def __call__(self, feed):
         key = str(feed['input_ids'].shape[1]) if self.static else 'dynamic'
         if key not in self.models:
-            if self.backend == 'ort':
-                model, ms = compile_ort(self.path)
-                meta = dict(load_ms=ms, providers=model.get_providers())
+            if self.backend.startswith('ort'):
+                model, ms = compile_ort(self.path, self.threads)
+                meta = dict(load_ms=ms, providers=model.get_providers(), threads=self.threads)
             else:
                 if self.core is None:
                     import openvino as ov
@@ -84,7 +91,7 @@ class Runtime:
                     model, meta = compile_cpu(self.core, self.path)
             self.models[key], self.loads[key] = model, meta
         model = self.models[key]
-        if self.backend == 'ort':
+        if self.backend.startswith('ort'):
             return model.run(['last_hidden_state'], feed)[0]
         return model(feed)['last_hidden_state']
 
@@ -131,7 +138,8 @@ def search(tok, index, runtime, texts, k, grouped):
     slots = 0
     for positions, feed in packs(rows, grouped, runtime.static):
         tensor = runtime(feed)
-        if (tensor.shape != (*feed['input_ids'].shape, index.shape[1])
+        batch, width = feed['input_ids'].shape
+        if (tensor.shape != (batch, 1 if getattr(runtime, 'cls_only', False) else width, index.shape[1])
                 or tensor.dtype != np.float32 or not np.isfinite(tensor).all()):
             raise ValueError('Invalid hidden state')
         v = normalize(tensor[:len(positions)])
@@ -167,9 +175,9 @@ def windows(lines):
         raise ValueError('No queries')
 
 
-def stream(directory, backend, grouped, k, verify, lines, out):
+def stream(directory, backend, grouped, k, verify, lines, out, threads=2):
     tok, index, keys = load_bundle(directory)
-    runtime = Runtime(directory/'fp32.onnx', backend)
+    runtime = Runtime(directory/'fp32.onnx', backend, threads=threads)
     reference = Runtime(directory/'fp32.onnx', 'ort') if verify else None
     queries = rejected = 0
     for offset, texts in windows(lines):
@@ -198,6 +206,7 @@ def main():
     query.add_argument('--backend', choices=BACKENDS, default='ort')
     query.add_argument('--group-by-length', action='store_true')
     query.add_argument('--verify', action='store_true')
+    query.add_argument('--threads', type=int, default=2)
     query.add_argument('--k', type=int, default=3)
     for cmd in (create, query):
         cmd.add_argument('--bundle', type=Path, default=Path('local-results/bulk'))
@@ -207,7 +216,7 @@ def main():
             build(args.documents, args.cache, args.bundle)
             return 0
         report = stream(args.bundle, args.backend, args.group_by_length, args.k,
-                        args.verify, sys.stdin, sys.stdout)
+                        args.verify, sys.stdin, sys.stdout, args.threads)
         print(json.dumps(report), file=sys.stderr)
         return int(report['fallback_rows'] > 0)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:

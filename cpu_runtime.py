@@ -25,10 +25,10 @@ def compile_cpu(core, path, size=None, length=32, *, cls_only=False):
     return model, dict(load_ms=elapsed, devices=devices)
 
 
-def compile_ort(path):
+def compile_ort(path, threads=2):
     import onnxruntime as ort
     opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 2
+    opts.intra_op_num_threads = threads
     opts.inter_op_num_threads = 1
     opts.add_session_config_entry('session.intra_op.allow_spinning', '0')
     start = perf_counter_ns()

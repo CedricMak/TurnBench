@@ -23,7 +23,7 @@ from replay_core import ArrivalPolicy, encode, rank, replay
 from t2_prepare import digest
 
 LOG = logging.getLogger('turnbench')
-BACKENDS = ('ort', 'ov', 'ov-cls')
+BACKENDS = ('ort', 'ort-cls', 'ov', 'ov-cls')
 DISPATCH = ('fifo', 'length')
 MODES = ('fp', 'adaptive', 'switch', 'auto')
 
@@ -59,16 +59,18 @@ class BatchSearch(BaseModel):
         return values
 
 
-def validate_config(mode, backend, dispatch):
+def validate_config(mode, backend, dispatch, threads=2):
     if mode not in MODES or backend not in BACKENDS or dispatch not in DISPATCH:
         raise ValueError('Invalid serving mode, backend or dispatch')
-    if mode != 'fp' and (backend != 'ort' or dispatch != 'fifo'):
-        raise ValueError('OpenVINO and length dispatch require FP32 mode')
+    if mode != 'fp' and (backend != 'ort' or dispatch != 'fifo' or threads != 2):
+        raise ValueError('Alternative backends, thread counts and length dispatch require FP32 mode')
+    if not 1 <= threads <= 64 or (backend.startswith('ov') and threads != 2):
+        raise ValueError('Use 1..64 threads for ORT or 2 for OpenVINO')
 
 
 class Retriever:
-    def __init__(self, directory, mode, backend='ort'):
-        validate_config(mode, backend, 'fifo')
+    def __init__(self, directory, mode, backend='ort', threads=2):
+        validate_config(mode, backend, 'fifo', threads)
         self.input_stats = None
         meta = json.loads((directory/'manifest.json').read_text())
         use_quant = mode in ('adaptive', 'switch')
@@ -77,7 +79,7 @@ class Retriever:
         self.disabled = {}
         self.audits = {}
         self.calls = {}
-        engine = Engine(directory, 'ort') if backend == 'ort' else None
+        engine = Engine(directory, 'ort', threads=threads) if backend.startswith('ort') else None
         if mode == 'auto':
             path = directory/'profile.json'
             if digest(path) != meta['files']['profile.json']:
@@ -109,9 +111,19 @@ class Retriever:
         self.tok = Tokenizer.from_file(str(directory/'tokenizer.json'))
         self.tok.enable_padding()
         self.tok.enable_truncation(max_length=64)
-        if backend == 'ort':
-            self.fp = engine.compile(str(directory/'fp32.onnx'))
-            self.runtime = dict(version=engine.version, providers=self.fp.get_providers())
+        if engine is not None:
+            path = directory/'fp32.onnx'
+            if backend == 'ort-cls':
+                from cls_model import checked
+                from model_assets import FILES
+                for name in ('fp32.onnx', 'tokenizer.json'):
+                    if meta['files'][name] != FILES[name][1]:
+                        raise ValueError('CLS path requires the pinned BGE model and tokenizer')
+                path = checked(directory)
+            self.fp = engine.compile(str(path))
+            self.runtime = dict(version=engine.version, providers=self.fp.get_providers(),
+                                threads=self.fp.get_session_options().intra_op_num_threads,
+                                cls_only=backend == 'ort-cls')
             if self.runtime['providers'] != ['CPUExecutionProvider']:
                 raise ValueError('Expected CPUExecutionProvider')
         else:
@@ -390,14 +402,14 @@ class BodyLimit:
 
 
 def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000,
-               backend='ort', dispatch='fifo'):
-    validate_config(mode, backend, dispatch)
+               backend='ort', dispatch='fifo', threads=2):
+    validate_config(mode, backend, dispatch, threads)
 
     @asynccontextmanager
     async def lifespan(app):
         if not 1 <= timeout_ms <= 60000:
             raise ValueError('Invalid timeout')
-        model = infer or Retriever(Path(os.getenv('TURN_BUNDLE', 'local-results/api')), mode, backend)
+        model = infer or Retriever(Path(os.getenv('TURN_BUNDLE', 'local-results/api')), mode, backend, threads)
         scheduler = Scheduler(model, mode, capacity, limit, dispatch)
         app.state.scheduler = scheduler
         try:
@@ -461,4 +473,5 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000,
 
 app = create_app(mode=os.getenv('TURN_MODE', 'fp'), capacity=int(os.getenv('TURN_QUEUE', '64')),
                  limit=int(os.getenv('TURN_BATCH', '32')), timeout_ms=int(os.getenv('TURN_TIMEOUT_MS', '1000')),
-                 backend=os.getenv('TURN_BACKEND', 'ort'), dispatch=os.getenv('TURN_DISPATCH', 'fifo'))
+                 backend=os.getenv('TURN_BACKEND', 'ort'), dispatch=os.getenv('TURN_DISPATCH', 'fifo'),
+                 threads=int(os.getenv('TURN_THREADS', '2')))
