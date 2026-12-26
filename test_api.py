@@ -52,10 +52,18 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_explicit_reference_is_isolated(self):
         async def send(value):
-            return await self.client.post('/batch', json=dict(queries=['q'], force_fp32=value))
+            return await self.client.post('/batch', json=dict(queries=['q'], k=1, force_fp32=value))
         replies = await asyncio.gather(send(True), send(False), send('true'))
         self.assertEqual([r.json()['results'][0]['path'] for r in replies[:2]], ['fp', 'replay'])
         self.assertEqual(replies[2].status_code, 422)
+
+    async def test_t2_top_k_guard(self):
+        for flags, path in [({}, 'fp'), ({'experimental_t2': True}, 'replay'),
+                            ({'experimental_t2': True, 'force_fp32': True}, 'fp')]:
+            r = await self.client.post('/batch', json=dict(queries=['q'], k=3, **flags))
+            self.assertEqual(r.json()['results'][0]['path'], path)
+        r = await self.client.post('/search', json={'query':'q', 'k':2})
+        self.assertEqual(r.json()['path'], 'fp')
 
     async def test_bulk_validation(self):
         for rows in ([], ['q', ' '], ['a']*33, ['a'*1025], [42]):

@@ -49,9 +49,28 @@ class BenchmarkTests(unittest.TestCase):
         self.assertNotIn('secret-ID', json.dumps(report))
         return report
 
+    def test_multiple_labels(self):
+        def fake(conn, path, data=None):
+            if path == '/health':
+                return dict(mode='adaptive', batch_limit=8, documents=4)
+            if path == '/profile':
+                return dict(active_batches=[], audits={})
+            fp = data['force_fp32']
+            self.assertEqual(data.get('experimental_t2', False), not fp)
+            return dict(results=[dict(ids=['d', 'b', 'c'], path='fp' if fp else 'int8', batch=1)])
+        with patch('batch_bench.request', side_effect=fake):
+            d = compare(None, [[['a', 'b'], 'q']], 1, 3, 1, experimental_t2=True)
+        self.assertEqual(d['auto']['recall_at_k'], .5)
+        self.assertEqual(d['auto']['mrr_at_k'], .5)
+        self.assertEqual(d['auto']['hit_at_k'], 1)
+        for invalid in ([], ['x', 'x'], [True], ['']):
+            with self.assertRaises(ValueError):
+                validate([[invalid, 'query']], 1)
+
     def test_order_and_relevance(self):
         d = self.run_pair(flip=True)
         self.assertEqual(d['changed_rows'], 4)
+        self.assertEqual(d['changed_by_prefix'], [0, 4, 4])
         self.assertEqual(d['changed_indices'], [0, 1])
         self.assertEqual(d['auto']['top1'], .5)
         self.assertEqual(d['auto']['hit_at_k'], 1)
@@ -74,3 +93,20 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(verdict(d), 'latency')
         d['active_after'] = False
         self.assertEqual(verdict(d), 'no_acceleration')
+
+    def test_recorded_t2_guard(self):
+        for name in ('holdout', 'experimental', 'guarded'):
+            report = json.loads(Path(f'evidence/t2-{name}.json').read_text())
+            self.assertEqual(report['paired_rows'], 896)
+            self.assertFalse(report['failures'])
+            counts = report['changed_by_prefix']
+            self.assertEqual(counts, sorted(counts))
+            self.assertEqual(counts[-1], report['changed_rows'])
+            self.assertEqual(verdict(report), report['verdict'])
+            if name == 'guarded':
+                self.assertEqual(report['paths'], {'fp': 896})
+                self.assertEqual(counts, [0]*10)
+                self.assertFalse(report['active_after'])
+            else:
+                self.assertEqual(counts[:3], [1, 75, 187])
+                self.assertEqual(counts[-1], 719)

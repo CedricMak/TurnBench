@@ -6,6 +6,8 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 [English](README.md) · [手动安装](QUICKSTART.md) · [工作台预览](demo/quant.png)
 
+[Intel CPU 实测与 896 条 T2 查询复测](VALIDATION.md#中文结论) · T2 的 adaptive 和 switch 模式默认在 k 大于 1 时使用 FP32。
+
 ## 启动本地检索服务
 
 安装 Python 3.12 和 Docker Compose 后，在项目目录运行 `python3 deploy.py`，打开[本地搜索](http://127.0.0.1:8000/)。首次启动下载模型。使用 `docker compose -p turnbench-local down` 停止服务。

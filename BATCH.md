@@ -11,7 +11,7 @@ python3 batch_bench.py --port 18769 --out local-results/batch.json
 
 If already running, use just the second command. For an interactive check, open [batch validation](http://127.0.0.1:18769/calibration), load eight examples, select **Compare with FP32**, and run. Each row compares ordered IDs. The page times one pair in fixed order. Use the CLI to measure repeated requests. Stop the demo with `docker compose -p turnbench-profile down`.
 
-For other corpora, [calibrate](CALIBRATION.md) first. Pass `--labels my-test.json --batch 8 --k 3 --rounds 12`. Supply a JSON array of [expected document ID, query] pairs, with one relevant ID per query. Reserve distinct queries that were never used for fitting or validation. The client checks normalized duplicates within this file. It cannot check overlap with private training data. Choose a whole number of batches and keep each JSON request under 16 KiB. Keep other clients idle during the run.
+For other corpora, [calibrate](CALIBRATION.md) first. Pass `--labels my-test.json --batch 8 --k 3 --rounds 12`. Supply a JSON array of [expected document ID, query] pairs, with a single relevant ID or an array of distinct relevant IDs per query. Reports include mean reciprocal rank, mean recall and ordered changes at each prefix. See the [multi-label example](VALIDATION.md). Reserve distinct queries that were never used for fitting or validation. The client checks normalized duplicates within this file. It cannot check overlap with private training data. Choose a whole number of batches and keep each JSON request under 16 KiB. Keep other clients idle during the run.
 
 ## What is measured
 
@@ -36,7 +36,7 @@ An initial attempt stopped on a 1 s FP32 timeout. After adding failure accountin
 
 运行页首两条命令，或者打开[批量验证](http://127.0.0.1:18769/calibration)，填入示例后勾选“与 FP32 对照”。网页只测一次，命令行会交替运行顺序，包含 HTTP、排队、推理、运行时抽检和结果解析。
 
-使用自己的数据时，先按[校准指南](CALIBRATION.md#本地校准)启动服务，再传入 `--labels my-test.json --batch 8 --k 3 --rounds 12`。每条数据为一对“预期文档 ID、查询”。请使用独立测试集，数量要能被批量整除。报告不会保存原文或文档 ID。429、503、504 按未命中计入准确率，延迟只统计成功请求。
+使用自己的数据时，先按[校准指南](CALIBRATION.md#本地校准)启动服务，再传入 `--labels my-test.json --batch 8 --k 3 --rounds 12`。每条数据为一对“预期文档 ID、查询”，多个正确答案可用 ID 数组表示。请使用独立测试集，数量要能被批量整除。报告不会保存原文或文档 ID。429、503、504 按未命中计入准确率，延迟只统计成功请求。
 
 退出码 0 表示至少 40 对请求，实际用过 INT8，结束时该批量仍启用，无失败、回退或排序变化，且 P50 降低、P95 至少降低 5%。退出码 1 表示未通过，2 表示配置或运行错误。测试结论不会自动修改服务配置。如需强制使用 FP32，可给单次 /batch 请求添加布尔字段 `force_fp32` 并设为 true。
 

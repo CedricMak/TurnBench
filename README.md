@@ -4,6 +4,8 @@
 
 Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBench runs the same inputs through ONNX Runtime and OpenVINO, measures latency and memory, and shows which outputs changed.
 
+[Intel CPU measurements and 896 held-out T2 queries](VALIDATION.md) · T2 adaptive and switch modes now default to FP32 for k above one.
+
 ## Run a local retrieval service
 
 With Python 3.12 and Docker Compose, run `python3 deploy.py` and open [local search](http://127.0.0.1:8000/). The first run downloads the model. Try the six-document demo or [bring your own corpus](HTTP.md). Stop with `docker compose -p turnbench-local down`.
