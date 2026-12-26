@@ -8,6 +8,14 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 [Intel CPU 实测与 896 条 T2 查询复测](VALIDATION.md#中文结论) · T2 的 adaptive 和 switch 模式默认在 k 大于 1 时使用 FP32。
 
+## 离线批量检索
+
+[建立索引与实测自己的语料](BULK.md#中文操作与结论) · [原始计时](evidence/epyc-bulk.json) · [混合精度筛选](MIXED_PROTOCOL.md)
+
+在 AMD EPYC 上，512 条 T2 查询按长度分组后，动态 OpenVINO FP32 每 64 条的中位耗时从 309.44 降至 226.27 毫秒，前十名顺序与 ORT 一致。小样例的分组 P95 略高，分组保持可选。
+
+![五种 CPU 批量检索路径对比](demo/bulk.svg)
+
 ## v0.5.0 后的 CPU 实验
 
 [实验记录与复现命令](CPU_STUDY.md#中文实测) · [OpenVINO 形状交互报告](cpu-shapes.html) · [原始数据](evidence/ordered.json)

@@ -20,6 +20,21 @@ jobs:
       - name: Render per-batch timings
         if: always() && hashFiles('local-results/shapes.json') != ''
         run: python cpu_report.py --shapes local-results/shapes.json --out local-results/cpu-shapes.html
+      - name: Check bounded variable-length search on Intel
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python bulk_search.py build
+          python - <<'QUERIES'
+          import json
+          from pathlib import Path
+          rows = json.loads(Path("demo/queries.json").read_text())["validation"]
+          Path("local-results/demo.txt").write_text("\n".join(rows)+"\n", encoding="utf8")
+          QUERIES
+          python bulk_bench.py --require-intel --bundle local-results/bulk --queries local-results/demo.txt --k 3
+      - name: Render variable-length results
+        if: always() && hashFiles('local-results/bulk.json') != ''
+        run: python bulk_report.py local-results/bulk.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -28,4 +43,6 @@ jobs:
             local-results/retrieval.json
             local-results/shapes.json
             local-results/cpu-shapes.html
+            local-results/bulk.json
+            local-results/bulk.svg
           if-no-files-found: error

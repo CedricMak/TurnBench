@@ -6,6 +6,14 @@ Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBenc
 
 [Intel CPU measurements and 896 held-out T2 queries](VALIDATION.md) · T2 adaptive and switch modes now default to FP32 for k above one.
 
+## Search a file of queries offline
+
+[Build an index and compare CPU backends](BULK.md) · [Raw T2 results](evidence/epyc-bulk.json) · [Mixed precision screen](MIXED_PROTOCOL.md)
+
+On AMD EPYC, grouping variable-length queries reduced OpenVINO FP32 median latency from 309.44 to 226.27 ms per 64-query window on 512 T2 queries. Ordered top tens matched ORT. The smaller demo had a higher grouped P95. Grouping stays optional.
+
+![CPU paths on 512 T2 queries](demo/bulk.svg)
+
 ## CPU experiments after v0.5.0
 
 [Results and commands](CPU_STUDY.md) · [Interactive OpenVINO shape comparison](cpu-shapes.html) · [Raw data](evidence/ordered.json)

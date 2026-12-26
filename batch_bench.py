@@ -9,6 +9,10 @@ from time import perf_counter
 import unicodedata
 
 
+def query_key(text):
+    return ''.join(unicodedata.normalize('NFKC', text).casefold().split())
+
+
 def validate(rows, size):
     if not isinstance(rows, list) or not rows or len(rows) % size:
         raise ValueError('Provide a nonempty multiple of the batch size')
@@ -20,7 +24,7 @@ def validate(rows, size):
         if (not labels or not all(isinstance(x, str) and x.strip() for x in [*labels, row[1]])
                 or len(set(labels)) != len(labels) or len(row[1]) > 1024):
             raise ValueError('Invalid labels or query')
-        key = ''.join(unicodedata.normalize('NFKC', row[1]).casefold().split())
+        key = query_key(row[1])
         if key in seen:
             raise ValueError('Duplicate query')
         seen.add(key)
