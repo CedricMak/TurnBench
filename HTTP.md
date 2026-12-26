@@ -16,6 +16,10 @@ docker compose -p turnbench-local down
 
 The demo should return `restore`. Stopping retains the project volume. Restart with the same deploy command. Running `down -v` also deletes that project's stored index and model copies. Keep your original corpus separately.
 
+## Batch requests and optional calibration
+
+[Calibrate on local queries](CALIBRATION.md) and inspect /calibration or GET /profile for measurements, active sizes, audits and disabled routes. POST /batch accepts {"queries":["one","two"],"k":3}. The default k is 3 here and 5 for /search. An optional timeout_ms covers the group. The 16 KiB body limit applies. Submit 1 to min(32, queue, batch limit) rows. The queue accepts the entire group or returns 429 when busy. Groups run separately and results are returned in input order under results. The fallback path indicates a candidate error or failed live check. Metrics include turnbench_auto_sizes and turnbench_auto_disabled in auto mode.
+
 ## Your documents
 
 Use a UTF-8 JSON array of 2 to 50,000 unique string ID and text pairs, up to 256 MiB. [Example](demo/documents.json). The encoder uses the first 64 tokens including special tokens. Split long documents before indexing.
@@ -28,7 +32,7 @@ Use a different project and port for another corpus. The offline seeding contain
 
 ## Request handling
 
-POST /search accepts a nonblank query up to 1,024 characters, integer k from 1 to 10 and optional timeout_ms from 1 to 60,000. Only the available IDs are returned. The 16 KiB body limit is checked before JSON parsing. Example response fields are ids, path (fp, int8 or replay) and actual batch size. No query or document ID is used as a metric label.
+POST /search accepts a nonblank query up to 1,024 characters, integer k from 1 to 10 and optional timeout_ms from 1 to 60,000. Only the available IDs are returned. The 16 KiB body limit is checked before JSON parsing. Example response fields are ids, path (fp, int8, replay or fallback) and actual batch size. No query or document ID is used as a metric label.
 
 - The scheduler immediately drains up to 32 available requests. A single background thread runs the synchronous model call while the event loop accepts queries. `--batch` selects 1–32 and `--queue` limits waiting requests to 1–4,096 (default 64).
 - `--timeout-ms` caps the per-request budget after validation, default 1,000 ms. Queued timeouts are removed. A native call already running can finish after the deadline. Its late response is discarded.
@@ -37,7 +41,7 @@ POST /search accepts a nonblank query up to 1,024 characters, integer k from 1 t
 
 ## Reproduce the T2 HTTP study
 
-Prepare the public splits and index through [the replay setup](T2_ADAPTIVE.md#reproduction). Install both graph and API requirements in the Python 3.12 environment. Build the T2 bundle once. The switch uses the previously calibrated cutoff and routes batches by recent arrival gaps. Both models remain resident. Custom corpora only support FP32 in the launcher.
+Prepare the public splits and index through [the replay setup](T2_ADAPTIVE.md#reproduction). Install both graph and API requirements in the Python 3.12 environment. Build the T2 bundle once. The switch uses the previously calibrated cutoff and routes batches by recent arrival gaps. Both models remain resident. Custom corpora use the separate --queries option for calibration.
 
 ```sh
 .venv/bin/python -m pip install -r requirements-api.txt

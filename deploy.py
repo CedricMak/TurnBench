@@ -16,6 +16,7 @@ def main():
     source = p.add_mutually_exclusive_group()
     source.add_argument('--documents', type=Path, default=ROOT/'demo/documents.json')
     source.add_argument('--bundle', type=Path, help='Trusted T2 bundle created with api_bundle.py')
+    p.add_argument('--queries', type=Path, help='Calibrate custom retrieval on two disjoint query sets')
     p.add_argument('--cache', type=Path, default=ROOT/'.models')
     p.add_argument('--project', default='turnbench-local')
     p.add_argument('--port', type=int, default=8000)
@@ -27,6 +28,8 @@ def main():
     if not (1 <= args.port <= 65535 and 1 <= args.queue <= 4096
             and 1 <= args.batch <= 32 and 1 <= args.timeout_ms <= 60000):
         p.error('Invalid port, batch, queue or timeout')
+    if args.queries and (args.bundle or args.mode != 'fp'):
+        p.error('--queries is only for custom documents, without --bundle or --mode')
     if args.bundle:
         files = {name: args.bundle/name for name in BUNDLE}
     else:
@@ -35,6 +38,9 @@ def main():
         args.cache.mkdir(exist_ok=True, parents=True)
         files = {name: fetch(args.cache, name) for name in ('fp32.onnx', 'tokenizer.json')}
         files['documents.json'] = args.documents
+        if args.queries:
+            files['queries.json'] = args.queries
+            args.mode = 'auto'
     for path in files.values():
         if not path.is_file() or path.stat().st_size > 256*1024**2:
             p.error(f'Missing or oversized file: {path.name}')
@@ -55,6 +61,8 @@ def main():
     subprocess.run(compose+['up', '-d', '--no-build', '--wait', '--wait-timeout', '90', 'retrieval'],
                    env=env, check=True)
     print(f'Search: http://127.0.0.1:{args.port}/')
+    if args.queries:
+        print(f'Profile: http://127.0.0.1:{args.port}/profile')
     print(f'Local docs: http://127.0.0.1:{args.port}/docs')
     print(f'Stop from repository root: docker compose -p {args.project} down')
 

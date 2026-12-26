@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurnBench · CPU validation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:#162d43;font:15px/1.55 system-ui,sans-serif}
+nav,main{width:min(1050px,93vw);margin:auto}header{background:white;border-bottom:1px solid #dee7ea}
+nav,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav{padding:16px 0}
+a,button{color:#006b59;text-decoration:none}nav a:first-child{font-weight:740;font-size:20px;margin-right:auto}
+button,textarea,select{font:inherit}button,select{cursor:pointer;border:0;background:transparent}
+main{padding:32px 0}h1{font-size:clamp(26px,4vw,37px);letter-spacing:-1px;margin:0}
+h2{font-size:21px;margin:0 auto 0 0}p{color:#496176;margin:6px 0 18px}
+section{border-radius:14px;background:white;padding:22px;border:1px solid #dee7ea;margin:18px 0}
+#caption{color:#006653;font-weight:650}
+.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid #e5ecef;padding:10px;text-align:right}th{font-weight:600;font-size:13px;color:#516376;background:#f2f6f8}
+td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}tr:last-child td{border:0}
+.pass{background:#e4f6ef;color:#005e48;font-weight:650}
+textarea{box-sizing:border-box;border:1px solid #bccfd6;color:inherit;padding:12px;border-radius:8px;resize:vertical;width:100%}
+#run{color:white;background:#006755;border-radius:8px;padding:9px 20px}button:disabled{opacity:.5}
+#hint,#out{margin-top:12px}#hint{font-variant-numeric:tabular-nums;color:#456177}
+#out td:first-child{white-space:normal;min-width:160px;overflow-wrap:anywhere}
+#out td:nth-child(2){white-space:normal;min-width:120px;overflow-wrap:anywhere;text-align:left}
+#out th:nth-child(2){text-align:left}#note{font-size:13px;margin:12px 0 0}select{padding:6px;background:#f4f7f8;border-radius:6px}
+@media(max-width:560px){section{padding:14px}nav,.row{gap:8px}nav a:first-child{font-size:17px}body{font-size:14px}main{padding-top:22px}}
+</style>
+<header><nav><a href="/">TurnBench</a><a href="/" id="home">搜索</a><a href="/profile" target="_blank" rel="noopener">JSON</a><button id="lang">English</button></nav></header>
+<main><h1 id="title"></h1><p id="caption" role="status"></p>
+<section id="report" hidden>
+<div class="row"><h2 id="heading"></h2><button id="refresh"></button></div>
+<p id="criteria"></p><div class="scroll" id="table"></div><p id="note"></p>
+</section>
+<section><div class="row"><h2 id="batch"></h2><button id="sample" hidden></button></div>
+<p id="usage"></p>
+<textarea id="texts" rows="5" aria-label="Queries"></textarea>
+<div class="row"><select id="k" aria-label="Top k"></select><button id="run"></button><span id="count"></span></div>
+<div id="hint" role="status"></div><div class="scroll" id="out"></div></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),t=(c,e)=>en?e:c;
+let en=false,profile=null,health=null,busy=false,last=null;
+const examples=['文件误删怎么还原？','如何把笔记发给同事一起写？','没有网络能保存修改吗？','文档占满云空间怎么办？','怎样导出 PDF 文件？','我记得上周的文章有个关键词','共享时能禁止修改吗？','如何删掉不再使用的附件？'];
+function grid(id,names,rows){
+ const table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody();
+ names.forEach(x=>{let h=document.createElement('th');h.textContent=x;head.append(h)});
+ rows.forEach(({cells,active})=>{let r=body.insertRow();if(active)r.className='pass';cells.forEach(v=>r.insertCell().textContent=v)});
+ $(id).replaceChildren(table);
+}
+function lines(){return $('texts').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+function count(){
+ const n=lines().length,max=health?Math.min(health.queue,health.batch_limit):32;
+ $('count').textContent=n+' / '+max;
+ $('run').disabled=busy||!health||!n||n>max;
+}
+function paint(){
+ document.documentElement.lang=en?'en':'zh-CN';
+ $('home').textContent=t('搜索','Search');$('lang').textContent=t('English','中文');
+ $('title').textContent=t('批量检索与验证','Batch retrieval and validation');
+ $('batch').textContent=t('批量查询','Batch queries');$('sample').textContent=t('填入 8 条示例','Use 8 examples');
+ $('usage').textContent=t('每行一条查询，结果按输入顺序返回。','One query per line. Results keep input order.');
+ $('run').textContent=busy?'…':t('运行','Run');
+ $('texts').placeholder=t('在这里输入查询','Enter queries here');
+ count();
+ if(health){
+  $('sample').hidden=!health.demo;
+  $('caption').textContent='CPU / '+health.mode.toUpperCase()+' · '+health.documents+t(' 篇文档',' documents');
+ }
+ const r=profile?.report;
+ $('report').hidden=!r;
+ if(r){
+  $('caption').textContent+=t(' · 校准 ',' · Calibration ')+r.calibration+t(' 条 · 验证 ',' · Validation ')+r.validation+t(' 条','');
+  $('heading').textContent=t('各批量的验证结果','Validation by batch size');
+  $('refresh').textContent=t('刷新状态','Refresh');
+  $('criteria').textContent=t('仅在前 '+r.k+' 名顺序不变、相对 L2 ≤ 2%、两轮 P50 降低且 P95 各降低至少 5% 时启用。','Enable only with identical top '+r.k+', relative L2 ≤ 2%, lower P50 and ≥ 5% lower P95 in both trials.');
+  let rows=Object.entries(r.batches).map(([size,b])=>{
+   const active=profile.active_batches.includes(+size);
+   let status=active?t('已启用','Active'):profile.disabled[size]?t('已停用','Disabled'):b.reason==='quality'?t('质量未通过','Quality failed'):b.reason==='latency'?t('速度未通过','Speed failed'):t('未启用','Inactive');
+   const pair=i=>b.trials[i]?[b.trials[i].fp.p95,b.trials[i].adaptive.p95].map(v=>v.toFixed(2)).join(' → '):'—';
+   return {active,cells:[size,b.changed,(100*b.max_l2).toFixed(2)+'%',pair(0),pair(1),profile.audits[size]||0,status]};
+  });
+  grid('table',[t('批量','Batch'),t('排序变化','Changed'),t('最大 L2','Max L2'),t('P95 首轮 (ms)','P95 #1 (ms)'),t('P95 次轮 (ms)','P95 #2 (ms)'),t('抽检','Audits'),t('状态','Status')],rows);
+  $('note').textContent=t('箭头指向候选模型。未通过质量检查时跳过计时。未启用的批量或超过验证范围的 Top K 走 FP32。','FP32 → candidate. Quality failures skip timing. Unverified batch sizes and larger Top K use FP32.');
+ }
+ if(last){
+  $('hint').textContent=t('请求耗时 ','Request ')+last.ms+' ms';
+  grid('out',[t('查询','Query'),t('文档 ID','Document IDs'),t('执行路径','Path')],last.rows);
+ }
+}
+async function refresh(){
+ const res=await fetch('/profile');if(!res.ok)throw Error('HTTP '+res.status);
+ profile=await res.json();paint();
+}
+$('lang').onclick=()=>{en=!en;paint()};
+$('sample').onclick=()=>{$('texts').value=examples.join('\n');count()};
+$('texts').oninput=count;
+$('refresh').onclick=()=>refresh().catch(e=>$('hint').textContent=e.message);
+$('run').onclick=async()=>{
+ const queries=lines();busy=true;last=null;$('hint').textContent='';$('out').replaceChildren();paint();
+ try{
+  const start=performance.now();
+  const res=await fetch('/batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queries,k:+$('k').value})});
+  const data=await res.json();if(!res.ok)throw Error('HTTP '+res.status+' · '+data.detail);
+  last={ms:(performance.now()-start).toFixed(1),rows:data.results.map((v,i)=>({cells:[queries[i],v.ids.join(' · '),v.path.toUpperCase()]}))};
+  await refresh();
+ }catch(e){$('hint').textContent=e.message}finally{busy=false;paint()}
+};
+for(let i=1;i<=10;i++)$('k').add(new Option('Top '+i,i,false,i===3));
+paint();fetch('/health').then(r=>r.json()).then(d=>{health=d;return refresh()}).catch(e=>$('caption').textContent=e.message);
+</script></html>

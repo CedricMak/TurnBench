@@ -17,12 +17,13 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, gene
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from tokenizers import Tokenizer
 
+from corpus_profile import qualifies, selective, SIZES
 from engines import Engine
 from replay_core import ArrivalPolicy, encode, rank, replay
 from t2_prepare import digest
 
 LOG = logging.getLogger('turnbench')
-MODES = ('fp', 'adaptive', 'switch')
+MODES = ('fp', 'adaptive', 'switch', 'auto')
 
 
 class Search(BaseModel):
@@ -40,11 +41,48 @@ class Search(BaseModel):
         return value
 
 
+class BatchSearch(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    queries: list[str] = Field(min_length=1, max_length=32)
+    k: int = Field(default=3, ge=1, le=10)
+    timeout_ms: int | None = Field(default=None, ge=1, le=60000)
+
+    @field_validator('queries')
+    @classmethod
+    def check_queries(cls, values):
+        for value in values:
+            Search(query=value)
+        return values
+
+
 class Retriever:
     def __init__(self, directory, mode):
         meta = json.loads((directory/'manifest.json').read_text())
+        use_quant = mode in ('adaptive', 'switch')
+        self.profile = None
+        self.approved = {}
+        self.disabled = {}
+        self.audits = {}
+        self.calls = {}
+        engine = Engine(directory, 'ort')
+        if mode == 'auto':
+            path = directory/'profile.json'
+            if digest(path) != meta['files']['profile.json']:
+                raise ValueError('Profile digest mismatch')
+            self.profile = json.loads(path.read_text())
+            if self.profile['runtime'] == engine.version and self.profile['version'] == 1:
+                self.approved = {int(size): row['threshold'] for size, row in self.profile['batches'].items()
+                                 if int(size) in SIZES and row['approved'] and qualifies(row)}
+        elif mode != 'fp' and 'inputs' in meta:
+            raise ValueError('Custom profiles require auto or fp mode')
+        use_quant = use_quant or bool(self.approved)
+        if mode == 'auto' and use_quant:
+            quant_path = directory/'int8.onnx'
+            if not quant_path.is_file() or digest(quant_path) != meta['files'].get('int8.onnx'):
+                self.disable_all('candidate_integrity')
+                use_quant = False
         for name in ('fp32.onnx', 'index.npy', 'ids.json', 'tokenizer.json', 'int8.onnx'):
-            if name == 'int8.onnx' and mode == 'fp':
+            if name == 'int8.onnx' and not use_quant:
                 continue
             if digest(directory/name) != meta['files'][name]:
                 raise ValueError('Invalid bundle digest: '+name)
@@ -58,16 +96,52 @@ class Retriever:
         self.tok = Tokenizer.from_file(str(directory/'tokenizer.json'))
         self.tok.enable_padding()
         self.tok.enable_truncation(max_length=64)
-        engine = Engine(directory, 'ort')
         self.fp = engine.compile(str(directory/'fp32.onnx'))
-        self.quant = None if mode == 'fp' else engine.compile(str(directory/'int8.onnx'))
+        self.quant = None
         self(['启动检查'], False)
-        if self.quant is not None:
-            self(['启动检查'], True)
+        if use_quant:
+            try:
+                self.quant = engine.compile(str(directory/'int8.onnx'))
+                if self.profile is None:
+                    self(['启动检查'], True)
+            except Exception:
+                if self.profile is None:
+                    raise
+                self.disable_all('candidate_load')
+
+    def disable_all(self, reason):
+        self.disabled.update({size: reason for size in self.approved})
+        self.approved.clear()
+
+    def checked(self, feed, size):
+        k = self.profile['k']
+        self.calls[size] = self.calls.get(size, 0)+1
+        try:
+            values, order, mask = selective(self.fp, self.quant, feed, self.index, k, self.approved[size])
+        except Exception:
+            self.disable_all('candidate_error')
+            return rank(self.fp, feed, self.index)[1], None
+        if (self.calls[size]-1) % 64 == 0:
+            self.audits[size] = self.audits.get(size, 0)+1
+            original, baseline, _ = rank(self.fp, feed, self.index)
+            a = original.astype('float64')
+            delta = np.linalg.norm(a-values)/max(np.linalg.norm(a), 1e-12)
+            if not np.array_equal(order[:, :k], baseline[:, :k]) or not delta <= .02:
+                self.disabled[size] = 'runtime_drift'
+                self.approved.pop(size)
+                return baseline, None
+        return order, mask
+
+    def allows(self, size, k):
+        return size in self.approved and k <= self.profile['k']
 
     def __call__(self, queries, adaptive):
         feed = encode(self.tok, queries)
-        if adaptive:
+        if adaptive and self.profile is not None:
+            order, mask = self.checked(feed, len(queries))
+            if mask is None:
+                return [([self.ids[i] for i in ids], None) for ids in order]
+        elif adaptive:
             _, order, mask = replay(self.fp, self.quant, feed, self.index, self.threshold)
         else:
             _, order, _ = rank(self.fp, feed, self.index)
@@ -79,9 +153,11 @@ class Retriever:
 @dataclass
 class Pending:
     query: str
+    k: int
     arrival: float
     deadline: float
     future: asyncio.Future
+    group: object = None
 
 
 class Scheduler:
@@ -103,6 +179,11 @@ class Scheduler:
                                  registry=self.registry)
         Gauge('turnbench_queue_depth', 'Waiting requests', registry=self.registry).set_function(lambda: len(self.queue))
         self.active = Gauge('turnbench_inflight', 'Rows in native inference', registry=self.registry)
+        if mode == 'auto':
+            Gauge('turnbench_auto_sizes', 'Eligible batch sizes', registry=self.registry).set_function(
+                lambda: sum(s <= min(limit, capacity) for s in self.infer.approved.copy()))
+            Gauge('turnbench_auto_disabled', 'Disabled batch sizes', registry=self.registry).set_function(
+                lambda: len(self.infer.disabled))
         self.task = asyncio.create_task(self.consume())
 
     async def search(self, req, timeout):
@@ -110,17 +191,23 @@ class Scheduler:
             self.outcomes.labels('unavailable').inc()
             raise HTTPException(503, 'Worker unavailable')
         start = monotonic()
-        future = asyncio.get_running_loop().create_future()
-        pending = Pending(req.query, start, start+timeout, future)
-        if len(self.queue) >= self.capacity:
+        bulk = isinstance(req, BatchSearch)
+        texts = req.queries if bulk else [req.query]
+        if len(texts) > min(self.limit, self.capacity):
+            raise HTTPException(422, 'Batch exceeds server limit')
+        if len(self.queue)+len(texts) > self.capacity:
             self.outcomes.labels('overload').inc()
             raise HTTPException(429, 'Queue full', headers={'Retry-After': '1'}) from None
-        self.queue.append(pending)
+        group = object() if bulk else None
+        loop = asyncio.get_running_loop()
+        pending = [Pending(q, req.k, start, start+timeout, loop.create_future(), group) for q in texts]
+        self.queue.extend(pending)
         self.wake.set()
         try:
-            result = await asyncio.wait_for(future, timeout)
+            results = await asyncio.wait_for(asyncio.gather(*(j.future for j in pending)), timeout)
             self.outcomes.labels('ok').inc()
-            return {**result, 'ids': result['ids'][:req.k]}
+            rows = [{**r, 'ids': r['ids'][:req.k]} for r in results]
+            return dict(results=rows) if bulk else rows[0]
         except TimeoutError:
             self.outcomes.labels('timeout').inc()
             raise HTTPException(504, 'Search deadline exceeded') from None
@@ -131,8 +218,9 @@ class Scheduler:
             self.outcomes.labels('failed').inc()
             raise HTTPException(503, 'Inference failed') from None
         finally:
-            if future.cancelled() and pending in self.queue:
-                self.queue.remove(pending)
+            for job in pending:
+                if job.future.cancelled() and job in self.queue:
+                    self.queue.remove(job)
             self.elapsed.observe(monotonic()-start)
 
     async def consume(self):
@@ -141,12 +229,15 @@ class Scheduler:
                 self.wake.clear()
                 await self.wake.wait()
                 continue
-            items = [self.queue.popleft() for _ in range(min(self.limit, len(self.queue)))]
+            items = [self.queue.popleft()]
+            while self.queue and len(items) < self.limit and self.queue[0].group is items[0].group:
+                items.append(self.queue.popleft())
             live = []
+            now = monotonic()
             for job in items:
                 if job.future.done():
                     continue
-                if monotonic() >= job.deadline:
+                if now >= job.deadline:
                     job.future.set_exception(TimeoutError())
                 else:
                     live.append(job)
@@ -155,18 +246,23 @@ class Scheduler:
                 continue
             adaptive = self.mode == 'adaptive' or (
                 self.mode == 'switch' and self.policy.choose([j.arrival for j in live]))
+            if self.mode == 'auto':
+                adaptive = self.infer.allows(len(live), max(j.k for j in live))
             self.active.set(len(live))
             self.batches.observe(len(live))
             try:
                 outputs = await asyncio.to_thread(self.infer, [j.query for j in live], adaptive)
                 if len(outputs) != len(live):
                     raise RuntimeError('Output count mismatch')
+                now = monotonic()
                 for job, (ids, checked) in zip(live, outputs, strict=True):
                     path = ('replay' if checked else 'int8') if adaptive else 'fp'
+                    if checked is None:
+                        path = 'fallback'
                     self.routes.labels(path).inc()
                     if job.future.done():
                         continue
-                    if monotonic() >= job.deadline:
+                    if now >= job.deadline:
                         job.future.set_exception(TimeoutError())
                     else:
                         job.future.set_result(dict(ids=ids, path=path, batch=len(live)))
@@ -230,6 +326,11 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000):
         return Response(Path(__file__).with_name('search.html').read_bytes(), media_type='text/html',
                         headers={'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer'})
 
+    @api.get('/calibration', include_in_schema=False)
+    async def calibration():
+        return Response(Path(__file__).with_name('calibration.html').read_bytes(), media_type='text/html',
+                        headers={'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer'})
+
     @api.get('/health')
     async def health():
         scheduler = api.state.scheduler
@@ -237,8 +338,16 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000):
             raise HTTPException(503, 'Worker unavailable')
         ids = getattr(scheduler.infer, 'ids', [])
         demo = ids == ['restore', 'export', 'search', 'share', 'sync', 'storage']
-        return dict(ready=True, mode=mode, queue=capacity, batch_limit=limit, timeout_ms=timeout_ms,
+        return dict(ready=True, mode=mode, queue=capacity, batch_limit=min(limit, capacity), timeout_ms=timeout_ms,
                     documents=len(ids), demo=demo)
+
+    @api.get('/profile')
+    async def profile():
+        model = api.state.scheduler.infer
+        return dict(mode=mode, active_batches=sorted(s for s in getattr(model, 'approved', {}).copy() if s <= min(limit, capacity)),
+                    disabled=getattr(model, 'disabled', {}).copy(), audits=getattr(model, 'audits', {}).copy(),
+                    batch_limit=min(limit, capacity),
+                    report=getattr(model, 'profile', None))
 
     @api.get('/metrics')
     async def metrics():
@@ -246,6 +355,11 @@ def create_app(infer=None, mode='fp', capacity=64, limit=32, timeout_ms=1000):
 
     @api.post('/search')
     async def search(req: Search):
+        timeout = min(timeout_ms, req.timeout_ms or timeout_ms)/1000
+        return await api.state.scheduler.search(req, timeout)
+
+    @api.post('/batch')
+    async def batch(req: BatchSearch):
         timeout = min(timeout_ms, req.timeout_ms or timeout_ms)/1000
         return await api.state.scheduler.search(req, timeout)
 

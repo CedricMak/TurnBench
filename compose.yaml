@@ -21,6 +21,8 @@ services:
     image: turnbench-retrieval:local
     user: "0:0"
     network_mode: none
+    tmpfs:
+      - /tmp:size=512m
     volumes:
       - models:/data
     entrypoint: ["python", "seed_bundle.py"]

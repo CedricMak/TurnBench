@@ -36,6 +36,38 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('turnbench_requests_total{status="ok"} 1.0', metrics)
         self.assertNotIn('private-123', metrics)
 
+    async def test_bulk_isolation(self):
+        replies = await asyncio.gather(
+            self.client.post('/search', json={'query': 'single'}),
+            self.client.post('/batch', json={'queries': ['z', 'a', 'z'], 'k': 1}),
+            self.client.post('/batch', json={'queries': ['b', 'c']}))
+        self.assertEqual(replies[0].json()['batch'], 1)
+        for reply, expected in zip(replies[1:], [['z', 'a', 'z'], ['b', 'c']]):
+            rows = reply.json()['results']
+            self.assertEqual([row['ids'][0] for row in rows], expected)
+            self.assertEqual({row['batch'] for row in rows}, {len(expected)})
+        self.assertEqual(replies[1].json()['results'][0]['ids'], ['z'])
+        self.assertNotIn('single', (await self.client.get('/profile')).text)
+        self.assertIn('/batch', (await self.client.get('/calibration')).text)
+
+    async def test_bulk_validation(self):
+        for rows in ([], ['q', ' '], ['a']*33, ['a'*1025], [42]):
+            r = await self.client.post('/batch', json={'queries': rows})
+            self.assertEqual(r.status_code, 422)
+        r = await self.client.post('/batch', json={'queries': ['a'*1024]*17})
+        self.assertEqual(r.status_code, 413)
+
+    async def test_reachable_batches(self):
+        model = type('Model', (), {'approved': {1: 0., 4: 0.}, 'disabled': {}})()
+        app = create_app(model, mode='auto', capacity=2, limit=8)
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as c:
+                profile = (await c.get('/profile')).json()
+                self.assertEqual(profile['active_batches'], [1])
+                self.assertEqual(profile['batch_limit'], 2)
+                self.assertIn('turnbench_auto_sizes 1.0', (await c.get('/metrics')).text)
+                self.assertEqual((await c.post('/batch', json={'queries': ['a']*3})).status_code, 422)
+
     async def test_limits(self):
         for req in [{'query': ' '}, {'query': 'a', 'k': 11}, {'query': 'a', 'timeout_ms': 0},
                     {'query': 'x', 'k': True}, {'query': 'a'*1025}]:

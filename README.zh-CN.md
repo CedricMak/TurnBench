@@ -10,6 +10,8 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 安装 Python 3.12 和 Docker Compose 后，在项目目录运行 `python3 deploy.py`，打开[本地搜索](http://127.0.0.1:8000/)。首次启动下载模型。使用 `docker compose -p turnbench-local down` 停止服务。
 
+[用自己的查询校准](CALIBRATION.md#本地校准)，按批量比较前 k 名顺序、张量误差和延迟。[示例实测](evidence/corpus-demo.json)只有批量 8 通过。
+
 ![本地中文检索](demo/retrieval.png)
 
 [中文部署与压测说明](HTTP.zh-CN.md) · [并发与动态合批](T2_LOAD.zh-CN.md) · [自适应复核](T2_ADAPTIVE.md) · [公开检索子集](T2_RESULTS.md)

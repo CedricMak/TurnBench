@@ -8,6 +8,8 @@ Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBenc
 
 With Python 3.12 and Docker Compose, run `python3 deploy.py` and open [local search](http://127.0.0.1:8000/). The first run downloads the model. Try the six-document demo or [bring your own corpus](HTTP.md). Stop with `docker compose -p turnbench-local down`.
 
+[Calibrate on your own queries](CALIBRATION.md) to compare ordered top-k results and latency by batch size. The [demo run](evidence/corpus-demo.json) enabled size 8 alone.
+
 ![TurnBench local retrieval](demo/retrieval.png)
 
 [HTTP benchmark and deployment](HTTP.md) · [CPU queueing](T2_LOAD.md) · [Selective replay](T2_ADAPTIVE.md) · [Public retrieval subset](T2_RESULTS.md)

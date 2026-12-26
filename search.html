@@ -28,7 +28,7 @@ li:last-child{border:0}li:first-child{background:#e2efeb;color:#005748;font-weig
 small{font:14px ui-monospace,monospace;color:#496076;align-self:center}
 @media(max-width:520px){nav{gap:10px}strong{width:100%}form{gap:5px;padding:7px}#send{padding:10px 13px}input{padding:5px}}
 </style>
-<header><nav><strong>TurnBench</strong><a href="/docs" target="_blank" rel="noopener">API</a><a href="/metrics" target="_blank" rel="noopener">Prometheus</a><button id="language">English</button></nav></header>
+<header><nav><strong>TurnBench</strong><a id="validate" href="/calibration">批量与验证</a><a href="/docs" target="_blank" rel="noopener">API</a><a href="/metrics" target="_blank" rel="noopener">Prometheus</a><button id="language">English</button></nav></header>
 <main><div id="status" role="status">…</div><h1 id="title"></h1><p id="description"></p>
 <form id="form"><input id="query" required maxlength="1024" autocomplete="off" aria-label="Query">
 <select id="k" aria-label="Top k"><option value="1">Top 1</option><option value="3" selected>Top 3</option><option value="5">Top 5</option><option value="10">Top 10</option></select>
@@ -41,6 +41,7 @@ let en=false, health=null, busy=false, result=null, error='';
 const t=(cn,eng)=>en?eng:cn;
 function paint(){
  document.documentElement.lang=en?'en':'zh-CN';
+ $('validate').textContent=t('批量与验证','Batch & validation');
  $('title').textContent=t('搜索本地文档','Search local documents');
  $('description').textContent=t('输入一句话，按相关性查看文档 ID。每次最多编码 64 个词元。','Enter a query to rank document IDs. The encoder reads up to 64 tokens.');
  $('language').textContent=t('English','中文');
