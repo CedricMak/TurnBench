@@ -6,6 +6,14 @@ Will dynamic INT8 quantization make your ONNX model faster on your CPU? TurnBenc
 
 [Intel CPU measurements and 896 held-out T2 queries](VALIDATION.md) · T2 adaptive and switch modes now default to FP32 for k above one.
 
+## CPU experiments after v0.5.0
+
+[Results and commands](CPU_STUDY.md) · [Interactive OpenVINO shape comparison](cpu-shapes.html) · [Raw data](evidence/ordered.json)
+
+On AMD EPYC, exact partial selection preserved the ordered top ten across 896 T2 regression queries. Four paired FP32 blocks lowered median batch latency, with higher P95 in one block. The new INT8 rule replayed every query, so it stays offline. Open the HTML locally to compare ORT and OpenVINO for batches 1, 4, 8 and 16.
+
+![Paired FP32 medians and ordered HTTP differences on AMD EPYC](demo/cpu-study.svg)
+
 ## Run a local retrieval service
 
 With Python 3.12 and Docker Compose, run `python3 deploy.py` and open [local search](http://127.0.0.1:8000/). The first run downloads the model. Try the six-document demo or [bring your own corpus](HTTP.md). Stop with `docker compose -p turnbench-local down`.

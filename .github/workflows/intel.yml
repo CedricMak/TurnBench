@@ -13,9 +13,19 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy==2.2.6 openvino==2025.4.1 onnxruntime==1.23.2 tokenizers==0.22.2
       - run: python intel_retrieval.py --require-intel
+      - name: Compare dynamic and fixed BGE shapes with ORT
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python shape_bench.py --require-intel
+      - name: Render per-batch timings
+        if: always() && hashFiles('local-results/shapes.json') != ''
+        run: python cpu_report.py --shapes local-results/shapes.json --out local-results/cpu-shapes.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: intel-retrieval
-          path: local-results/retrieval.json
+          path: |
+            local-results/retrieval.json
+            local-results/shapes.json
+            local-results/cpu-shapes.html
           if-no-files-found: error

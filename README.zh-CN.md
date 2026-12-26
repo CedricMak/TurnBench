@@ -8,6 +8,14 @@ TurnBench 是本地 ONNX 评测工具。用同一批输入比较 ONNX Runtime �
 
 [Intel CPU 实测与 896 条 T2 查询复测](VALIDATION.md#中文结论) · T2 的 adaptive 和 switch 模式默认在 k 大于 1 时使用 FP32。
 
+## v0.5.0 后的 CPU 实验
+
+[实验记录与复现命令](CPU_STUDY.md#中文实测) · [OpenVINO 形状交互报告](cpu-shapes.html) · [原始数据](evidence/ordered.json)
+
+在 AMD EPYC 上，局部排序保持了 896 条 T2 回归查询的前十名顺序。四轮 FP32 配对测量中，整批 P50 均下降，P95 有一轮升高。新的 INT8 策略对每条查询都触发 FP32 复核，暂不启用。下载后打开 HTML，可比较批量 1、4、8、16 下的 ORT 和 OpenVINO。
+
+![FP32 四轮整批中位延迟与 HTTP 各级排名变化](demo/cpu-study.svg)
+
 ## 启动本地检索服务
 
 安装 Python 3.12 和 Docker Compose 后，在项目目录运行 `python3 deploy.py`，打开[本地搜索](http://127.0.0.1:8000/)。首次启动下载模型。使用 `docker compose -p turnbench-local down` 停止服务。
@@ -50,7 +58,7 @@ python device_check.py --device CPU --out local-results/cpu.json
 
 检查编译模型报告的 EXECUTION_DEVICES，若为空或包含其他设备，标记 unverified_placement 并跳过计时。预热 3 次后计时 30 次，单位为毫秒，编译耗时单列。最后一次推理的每个输出都与 ONNX Runtime CPU 对照。形状和类型须一致，整数和布尔值逐项相等，浮点使用 rtol=1e-4、atol=1e-5。该检查只覆盖给定输入。
 
-[本机实测记录](evidence/devices.json) 中 Apple M1 Pro CPU 通过，OpenVINO 未列出 GPU 或 NPU。尚无 Intel 实机结果。
+[本机实测记录](evidence/devices.json) 中 Apple M1 Pro CPU 通过，OpenVINO 未列出 GPU 或 NPU。Intel CPU 的独立 BGE 检索实测见[验证记录](VALIDATION.md#中文结论)。
 
 ### 离线对比两次设备测试
 
