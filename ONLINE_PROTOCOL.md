@@ -54,3 +54,21 @@ thread count with the lowest median batch latency for the rewrite among
 correct pairs (lower P95 then fewer threads break ties). Compare against
 two threads even if the selected alternative is slower. Include peak RSS of
 each live HTTP worker. Use original ORT and full stable sorting as reference.
+
+### Reduce padding work and verify the retrieval export
+
+For the pinned BGE graph only, compare four ORT CPU paths on two threads
+using the same transport, sample sizes, rotations and regression gates.
+Run full FP32, final-layer CLS, CLS plus removal of padding in projections
+and feed-forward layers, then this packed path with ORT intra-op spinning
+off. Keep the original attention mask. Do not concatenate sequences within
+attention. Check each row against the full ORT reference on all 512 regression
+queries. In addition, use the previous 896-query holdout only for regression,
+in its original order and batches of 16. No selection using holdout labels.
+Run four warm passes in cyclic order and record timed and quality failures,
+per-rank changes, normalized per-row relative L2 and effective token counts.
+One warmup batch per model before each pass. Count only inference,
+finite checks, normalization, dense scoring and ranking in offline timings.
+Include a mixed-length correctness check with input truncation, singletons,
+partial batches and query permutations. Never treat synthetic inputs as
+performance evidence. No production policy changes.
