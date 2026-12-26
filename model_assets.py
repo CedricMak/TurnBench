@@ -1,5 +1,6 @@
 """Checksum-pinned public benchmark downloads. Standard library only."""
 import hashlib
+from pathlib import Path
 import shutil
 import tempfile
 from urllib.request import urlopen
