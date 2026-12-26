@@ -1,0 +1,7 @@
+# Keep byte-checked CPU Lab recordings stable on auto-CRLF checkouts.
+evidence/*-matrix.json text eol=lf
+evidence/epyc-soak.json text eol=lf
+evidence/epyc-dedicated.json text eol=lf
+evidence/epyc-locality.json text eol=lf
+evidence/epyc-goals.json text eol=lf
+demo/holdout.json text eol=lf

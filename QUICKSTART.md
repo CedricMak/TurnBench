@@ -6,12 +6,12 @@ Test whether dynamic INT8 conversion changes the decisions made by an ONNX model
 
 ## Run the bundled example
 
-Use Python 3.12 on macOS or Linux. Run from the repository root.
+Use Python 3.12 on macOS or Linux. Run from the repository root. On Intel Mac, use `python -m pip install -r requirements-intel-mac.txt` for the install step.
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements-graph.txt
+python -m pip install -r requirements-graph.txt -r requirements-api.txt
 python -m unittest -q
 python studio.py
 ```

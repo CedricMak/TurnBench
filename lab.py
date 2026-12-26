@@ -102,6 +102,22 @@ def recorded(cpu):
         'cpu': data['cpu'],
         'threads': data['thread_budget'],
         'trials': summary(data),
+        # Keep paired measurements at their original precision for deltas.
+        # Per-query samples and document IDs stay out of the UI payload.
+        'rounds': [
+            {
+                'name': r['config'],
+                'block': r['block'],
+                'clients': r['concurrency'],
+                'copies': r['copies'],
+                'n': r['n'],
+                'qps': r['qps'],
+                'p95': r['p95'],
+                'shared': r['metrics']['coalesced'],
+                'deferred': r['metrics']['deferred'],
+            }
+            for r in data['runs']
+        ],
         'actions': actions,
         'requests': sum(r['n'] for r in data['runs']),
     }

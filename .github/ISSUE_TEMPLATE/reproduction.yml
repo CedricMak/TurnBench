@@ -1,0 +1,31 @@
+name: Reproducible issue or performance regression
+description: Report an unexpected result, failed command, or slowdown.
+title: "[Reproduction] "
+body:
+  - type: markdown
+    attributes:
+      value: "Remove credentials, private queries, machine-specific paths and proprietary weights before posting."
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce this?
+      description: Give a commit, the exact command or UI action, and a small public input.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Expected and observed results
+      description: Include the exception or the affected metric. For rankings, specify the ordered positions that changed.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Runtime and workload
+      description: OS, Python version, CPU, runtime, concurrency, thread count, and query pattern. Include only relevant information.
+  - type: textarea
+    id: control
+    attributes:
+      label: Control comparison for performance issues
+      description: Original ORT or packed FIFO, QPS, P95, errors, ranking changes, and the A and B block results.

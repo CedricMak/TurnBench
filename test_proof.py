@@ -3,10 +3,12 @@
 import json
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 try:
     from cpu_trials import summary
+    from lab_agent import verify
     from lab_suite import audit
     from review import render
 except ImportError as exc:
@@ -81,6 +83,76 @@ class ProofTests(unittest.TestCase):
         reports[0]['decision']['choice'] = 'different'
         with self.assertRaises(ValueError):
             audit(reports)
+
+    def test_reject_impossible_timings_even_with_adjusted_qps(self):
+        task = read('epyc-goals')[0]
+        baseline = task['runs'][0]
+        baseline['seconds'] = min(baseline['ms']) / 2000
+        baseline['qps'] = baseline['n'] / baseline['seconds']
+        with self.assertRaisesRegex(ValueError, 'Impossible timing'):
+            verify(task)
+
+        matrix = read('epyc-matrix')
+        single = matrix['runs'][0]
+        # Even if every individual request fits, one client cannot overlap its requests.
+        single['seconds'] = sum(single['ms']) / 2000
+        single['qps'] = single['n'] / single['seconds']
+        with self.assertRaisesRegex(ValueError, 'Impossible timing'):
+            summary(matrix)
+
+    def test_reject_mismatched_matrix_controls_and_quality(self):
+        original = read('epyc-matrix')
+        for key, value in [
+            ('recall10', 0.125),
+            ('changed_by_rank', [1] + [0] * 9),
+            ('rows_per_batch_size', {'1': 255}),
+        ]:
+            with self.subTest(key=key):
+                report = deepcopy(original)
+                report['runs'][0][key] = value
+                with self.assertRaises(ValueError):
+                    summary(report)
+        report = deepcopy(original)
+        report['configs']['packed'][2] -= 1
+        with self.assertRaisesRegex(ValueError, 'configuration'):
+            summary(report)
+        original['runs'][:2] = original['runs'][:2][::-1]
+        with self.assertRaisesRegex(ValueError, 'out-of-order'):
+            summary(original)
+
+    def test_reject_worker_counters_and_metadata_drift(self):
+        report = read('epyc-goals')[0]
+        for counter, value in [
+            ('batches', 1),
+            ('coalesced', -1),
+            ('bytes', 2048),
+            ('deferred', 0.5),
+            ('wait_s', 1e9),
+        ]:
+            with self.subTest(counter=counter):
+                task = deepcopy(report)
+                task['runs'][1]['metrics'][counter] = value
+                with self.assertRaises(ValueError):
+                    verify(task)
+        task = deepcopy(report)
+        task['runs'][0]['runtime']['cls_only'] = True
+        with self.assertRaisesRegex(ValueError, 'ORT worker'):
+            verify(task)
+        del report['runs'][0]['metrics']['tokens']
+        with self.assertRaisesRegex(ValueError, 'tokens'):
+            verify(report)
+
+    def test_reject_ambiguous_goal_and_ranking(self):
+        report = read('epyc-goals')[0]
+        task = deepcopy(report)
+        del task['goal']['clients']
+        with self.assertRaisesRegex(ValueError, 'fixture'):
+            verify(task)
+        trial = report['runs'][1]
+        trial['rankings'][0] = ['export'] * 3
+        trial.update(changed=1, qualified=False)
+        with self.assertRaisesRegex(ValueError, 'Malformed ranking'):
+            verify(report)
 
     def test_recovery_sequence(self):
         soak = read('epyc-soak')

@@ -8,14 +8,33 @@
 
 ![Local CPU lab showing the Intel T2 experiment, original model, packed FIFO and hybrid queue](demo/lab.png)
 
+## Check a result with just Python
+
+Use Python 3.12 to inspect the recorded experiments without installing packages or downloading a model.
+
+```sh
+git clone https://github.com/CedricMak/TurnBench.git
+cd TurnBench
+python -S turnbench.py check
+python -S turnbench.py compare
+python -S turnbench.py compare --base packed
+```
+
+The reader checks seven file digests and recalculates QPS and P95 for 23,040 timed requests. Switch the control to packed FIFO to hold the graph and thread count constant. On the default Intel repeat both queue counters are zero, so the end-to-end gain cannot be credited to request sharing or deferral.
+
+[Reader options and troubleshooting](START.md) · [中文源码导读](LEARN.zh-CN.md) · [Contributing](CONTRIBUTING.md)
+
 ## Run a local experiment
 
 Use CPython 3.12 on Linux or macOS. The first run fetches the pinned BGE-small-zh model and tokenizer. It checks 48 Chinese questions before starting the loopback service. No API key is required.
+
+Use the commands below on Linux or Apple Silicon. On Intel Mac, replace the install line with `python -m pip install -r requirements-intel-mac.txt`.
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-graph.txt -r requirements-api.txt
+python turnbench.py doctor
 python lab.py
 ```
 

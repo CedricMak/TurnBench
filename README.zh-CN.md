@@ -8,14 +8,33 @@
 
 ![TurnBench 中文性能实验室](demo/lab.png)
 
+## 用标准库复算一次
+
+在装有 Python 3.12 的电脑上执行以下命令。无需安装推理框架或下载模型。
+
+```sh
+git clone https://github.com/CedricMak/TurnBench.git
+cd TurnBench
+python -S turnbench.py check
+python -S turnbench.py compare
+python -S turnbench.py compare --base packed
+```
+
+第一条 Python 命令校验七份记录的摘要，复算 23,040 次请求的吞吐量与 P95。后两条切换对照组。默认的 Intel 复测中，Hybrid 两轮都没有合并、延后请求，因此不能把整套配置的收益归因于合批调度。
+
+[中文源码导读与练习](LEARN.zh-CN.md) · [选项与故障排查](START.md) · [贡献指南](CONTRIBUTING.md)
+
 ## 在本机运行
 
 使用 Linux 或 macOS，安装 Python 3.12。首次启动会下载固定版本的 BGE-small-zh 权重和分词器，自动建索引并检查 48 个中文问题。无需模型 API 密钥。
+
+下方命令适用于 Linux 与 Apple Silicon。Intel Mac 请将安装命令换成 `python -m pip install -r requirements-intel-mac.txt`。
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-graph.txt -r requirements-api.txt
+python turnbench.py doctor
 python lab.py
 ```
 

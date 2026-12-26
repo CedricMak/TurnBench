@@ -6,8 +6,11 @@
 
 Use Python 3.12 on Linux or macOS in the repository root. The HTTP harness passes bound loopback sockets to short-lived subprocesses and therefore requires POSIX. For the recorded results alone, download **TurnBench.html** and open it locally. It embeds the comparison tables and the four decision traces.
 
+For a quick read without packages, see [the archive reader](START.md). On x86 macOS, replace the install line below with `python -m pip install -r requirements-intel-mac.txt`.
+
 ```sh
 python -m pip install -r requirements-graph.txt -r requirements-api.txt
+python turnbench.py doctor
 export OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false OPENVINO_TELEMETRY_OPTOUT=1
 python lab.py
 ```

@@ -204,6 +204,15 @@ class Pending:
     force_fp32: bool = False
     deferred: bool = False
 
+    def keep_if_live(self, now):
+        """Settle expired callers even if their asyncio timer has not fired."""
+        if self.future.done():
+            return False
+        if now >= self.deadline:
+            self.future.set_exception(TimeoutError())
+            return False
+        return True
+
 
 def hybrid_group(candidates, limit, lengths):
     """Compare two bounded batches after exact sharing, including attention padding.
@@ -242,11 +251,7 @@ def take_ready(queue, limit, dispatch, now):
     candidates = []
     while queue and len(candidates) < bound and queue[0].group is first.group:
         job = queue.popleft()
-        if job.future.done():
-            continue
-        if now >= job.deadline:
-            job.future.set_exception(TimeoutError())
-        else:
+        if job.keep_if_live(now):
             candidates.append(job)
     if len(candidates) <= limit:
         return candidates
@@ -290,6 +295,7 @@ class Scheduler:
         self.infer, self.mode, self.limit = infer, mode, limit
         self.queue = deque()
         self.capacity = capacity
+        self.earliest_deadline = float('inf')
         self.wake = asyncio.Event()
         self.policy = ArrivalPolicy()
         self.closed = False
@@ -331,6 +337,12 @@ class Scheduler:
         texts = req.queries if bulk else [req.query]
         if len(texts) > min(self.limit, self.capacity):
             raise HTTPException(422, 'Batch exceeds server limit')
+        # A ready HTTP task can run before the timeout callbacks of older
+        # requests. Reclaim expired rows before rejecting a whole new group.
+        # This lower bound may be stale after a dispatch, never too late.
+        if len(self.queue)+len(texts) > self.capacity and start >= self.earliest_deadline:
+            self.queue = deque(job for job in self.queue if job.keep_if_live(start))
+            self.earliest_deadline = min((job.deadline for job in self.queue), default=float('inf'))
         if len(self.queue)+len(texts) > self.capacity:
             self.outcomes.labels('overload').inc()
             raise HTTPException(429, 'Queue full', headers={'Retry-After': '1'}) from None
@@ -340,8 +352,10 @@ class Scheduler:
         reference = bulk and req.force_fp32
         if self.mode in ('adaptive', 'switch') and req.k > 1 and not (bulk and req.experimental_t2):
             reference = True
-        pending = [Pending(q, req.k, start, start+timeout, loop.create_future(), group,
+        deadline = start + timeout
+        pending = [Pending(q, req.k, start, deadline, loop.create_future(), group,
                            reference) for q in texts]
+        self.earliest_deadline = min(self.earliest_deadline, deadline) if self.queue else deadline
         self.queue.extend(pending)
         self.wake.set()
         try:
@@ -385,6 +399,18 @@ class Scheduler:
                 self.deferred.inc()
         if not live:
             return
+        try:
+            await self._infer(live)
+        except Exception as exc:
+            # Routing failures must settle every admitted future just like
+            # native failures, without taking down the queue consumer.
+            LOG.error('Inference error (%s)', type(exc).__name__)
+            now = monotonic()
+            for job in live:
+                if job.keep_if_live(now):
+                    job.future.set_exception(RuntimeError('Inference failed'))
+
+    async def _infer(self, live):
         adaptive = self.mode == 'adaptive' or (
             self.mode == 'switch' and self.policy.choose([j.arrival for j in live]))
         if any(job.force_fp32 for job in live):
@@ -427,17 +453,8 @@ class Scheduler:
                 if checked is None:
                     path = 'fallback'
                 self.routes.labels(path).inc()
-                if job.future.done():
-                    continue
-                if now >= job.deadline:
-                    job.future.set_exception(TimeoutError())
-                else:
+                if job.keep_if_live(now):
                     job.future.set_result(dict(ids=ids, path=path, batch=len(queries)))
-        except Exception as exc:
-            LOG.error('Inference error (%s)', type(exc).__name__)
-            for job in live:
-                if not job.future.done():
-                    job.future.set_exception(RuntimeError('Inference failed'))
         finally:
             self.compute.observe(monotonic()-dispatch_start)
             self.active.set(0)

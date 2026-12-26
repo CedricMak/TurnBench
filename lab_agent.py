@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import math
 from contextlib import AsyncExitStack
 from pathlib import Path
 from time import perf_counter
@@ -12,10 +11,9 @@ import httpx
 import psutil
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from batch_bench import stats
 from bulk_search import Runtime, load_bundle, search
 from cls_model import PACKED_SHA256, checked
-from cpu_trials import host, snapshot, switches
+from cpu_trials import host, snapshot, switches, validate_trial
 from http_bench import client
 from online_bench import counters, worker
 from t2_prepare import digest
@@ -137,24 +135,18 @@ async def probe(directory, cfg, goal, indices, texts):
 def score(row, identity, goal):
     indices = pattern(row['phase'], goal)
     n = len(indices)
-    samples = row['ms']
-    metrics = row['metrics']
-    if (
-        not math.isfinite(row['seconds'])
-        or row['seconds'] <= 0
-        or len(samples) != n
-        or not all(math.isfinite(x) and x > 0 for x in samples)
-        or not math.isfinite(row['cpu_seconds'])
-        or row['cpu_seconds'] <= 0
-        or not 0 < metrics['rows'] <= n
-        or metrics['rows'] + metrics['coalesced'] != n
-        or not 0 < metrics['tokens'] <= metrics['slots'] <= 64 * metrics['rows']
-    ):
-        raise ValueError('Inconsistent measurements')
+    samples = validate_trial(
+        row,
+        requests=n,
+        clients=goal.clients,
+        distinct=len(set(indices)),
+        cls_only=row['name'] != BASE,
+        hybrid=row['dispatch'] == 'hybrid',
+    )
     changed = sum(
         ids != identity['top3'][index] for ids, index in zip(row['rankings'], indices, strict=True)
     )
-    p95 = stats(samples)['p95']
+    p95 = samples['p95']
     return {
         'n': n,
         'qps': n / row['seconds'],
@@ -234,21 +226,26 @@ def decide(rows, candidate, goal):
     return {'choice': None, 'reason': 'no_feasible'}
 
 
-def verify(report):
-    """Replay plan, provenance checks, timings, quality gates and verdict from the export."""
+def _verify(report):
+    """Rebuild the experiment from the original samples and reject contradictory metadata."""
     goal = Goal.model_validate(report['goal'])
     budget = report['host']['thread_budget']
     names = configs(budget)
     data = report['inputs']
     labels = json.loads(DATA.read_text(encoding='utf8'))
     allowed = {k for k, _ in json.loads((ROOT / 'demo/documents.json').read_text(encoding='utf8'))}
+
+    def valid_ranking(ids):
+        return isinstance(ids, list) and len(ids) == 3 and len(set(ids)) == 3 and set(ids) <= allowed
+
     if (
-        data['packed'] != PACKED_SHA256
-        or any(not set(ids) <= allowed for ids in data['top3'])
-        or report.get('schema') != 1
+        type(report.get('schema')) is not int
+        or report['schema'] != 1
+        or goal.model_dump() != report['goal']
+        or data['packed'] != PACKED_SHA256
+        or not all(valid_ranking(ids) for ids in data['top3'])
         or digest(DATA) != data['queries']
         or len(data['top3']) != 48
-        or any(len(set(ids)) != 3 or len(ids) != 3 for ids in data['top3'])
         or data['hits'] != sum(ids[0] == label for ids, (label, _) in zip(data['top3'], labels))
         or data['hits'] < 44
     ):
@@ -272,18 +269,22 @@ def verify(report):
             backend, dispatch, threads = names[name]
             if row['dispatch'] != dispatch:
                 raise ValueError('Dispatch mismatch')
-            if dispatch == 'fifo' and (row['metrics']['coalesced'] or row['metrics']['deferred']):
-                raise ValueError('Unexpected FIFO work sharing')
+            if not all(valid_ranking(ids) for ids in row['rankings']):
+                raise ValueError('Malformed ranking')
+            if type(row['qualified']) is not bool or type(row['changed']) is not int:
+                raise ValueError('Invalid ranking verdict')
             runtime = row['runtime']
             if backend.startswith('ort'):
                 if (
-                    runtime['threads'] != threads
+                    type(runtime['threads']) is not int
+                    or runtime['threads'] != threads
                     or runtime['providers'] != ['CPUExecutionProvider']
-                    or runtime['packed'] != (name != BASE)
-                    or runtime['spin'] != (name == BASE)
+                    or runtime['cls_only'] is not (name != BASE)
+                    or runtime['packed'] is not (name != BASE)
+                    or runtime['spin'] is not (name == BASE)
                 ):
                     raise ValueError('Inconsistent ORT worker')
-            elif runtime['devices'] != ['CPU'] or not runtime['cls_only']:
+            elif runtime['devices'] != ['CPU'] or runtime['cls_only'] is not True:
                 raise ValueError('Inconsistent OpenVINO worker')
             if any(row[k] != v for k, v in score(row, data, goal).items()):
                 raise ValueError('Mismatched trial summary')
@@ -295,6 +296,14 @@ def verify(report):
     if report['decision'] != decide(report['runs'], selected, goal):
         raise ValueError('Mismatched decision')
     return True
+
+
+def verify(report):
+    """Replay plan, provenance checks, timings, quality gates and verdict from the export."""
+    try:
+        return _verify(report)
+    except (KeyError, TypeError, AttributeError, OverflowError) as exc:
+        raise ValueError(f'Malformed experiment report: {exc}') from exc
 
 
 def confirmation(selected):

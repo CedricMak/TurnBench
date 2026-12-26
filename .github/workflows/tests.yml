@@ -19,7 +19,12 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: 'requirements*.txt'
+      - name: Verify recordings before installing ML dependencies
+        run: |
+          python -S turnbench.py check
+          python -S turnbench.py compare --base packed
       - run: python -m pip install -r requirements-graph.txt -r requirements-api.txt
+      - run: python turnbench.py doctor
       - run: python -m unittest -v
       - name: Rebuild the CPU report and check recorded evidence
         run: |
@@ -57,6 +62,23 @@ jobs:
           path: local-results/*.json
           if-no-files-found: error
 
+  browser:
+    name: CPU Lab browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test offline reports and simulated lab jobs
+        run: |
+          python -m pip install playwright==1.62.0
+          export LOCAL_CHROME="$(command -v google-chrome)"
+          python scripts/check_lab_ui.py
+
   native-intel:
     name: Native BGE on Intel Mac
     runs-on: macos-15-intel
@@ -72,12 +94,12 @@ jobs:
         with:
           python-version: '3.12'
       # Use the same x86 Mac runtime versions as the Intel retrieval workflow.
-      - run: >-
-          python -m pip install --only-binary=:all: numpy==2.2.6 openvino==2025.4.1
-          onnxruntime==1.23.2 tokenizers==0.22.2 onnx==1.24.0
+      - run: python -m pip install --only-binary=:all: -r requirements-intel-mac.txt
+      - run: python turnbench.py doctor
       - name: Verify native startup on fresh and reused bundles
         run: |
           python fast_demo.py --threads 2 --check
+          python turnbench.py doctor --offline
           python fast_demo.py --threads 2 --check
       - run: python device_check.py --device CPU --out local-results/macos-15-intel.json
       - uses: actions/upload-artifact@v7

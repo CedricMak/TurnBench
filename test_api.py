@@ -1,6 +1,7 @@
 import asyncio
 from threading import Event
 import unittest
+from unittest.mock import patch
 
 try:
     import fastapi
@@ -8,7 +9,7 @@ except ImportError:
     fastapi = None
 if fastapi:
     import httpx
-    from turn_api import create_app, Scheduler, Search
+    from turn_api import BatchSearch, create_app, Scheduler, Search
 
 
 def fake(texts, adaptive):
@@ -142,6 +143,80 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await s.search(Search(query='x'), 1))['path'], 'fp')
         finally:
             await s.close()
+
+
+@unittest.skipUnless(fastapi, 'install requirements-api.txt for HTTP tests')
+class QueueRecoveryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_expired_batch_releases_capacity_before_timer_callback(self):
+        entered, release = Event(), Event()
+        calls = []
+
+        def infer(texts, adaptive):
+            calls.append(texts)
+            entered.set()
+            release.wait(3)
+            return fake(texts, adaptive)
+
+        s = Scheduler(infer, 'fp', 3, 2, 'hybrid')
+        self.addAsyncCleanup(s.close)
+        # Advance only the scheduler clock. asyncio's timer is still pending.
+        with patch('turn_api.monotonic', return_value=1) as clock:
+            active = asyncio.create_task(s.search(Search(query='active'), 5))
+            try:
+                self.assertTrue(await asyncio.to_thread(entered.wait, 2))
+                waiting = asyncio.create_task(s.search(Search(query='first'), 5))
+                expired = asyncio.create_task(s.search(BatchSearch(queries=['old', 'old']), 1))
+                await asyncio.sleep(0)
+                self.assertEqual(len(s.queue), 3)
+                clock.return_value = 3
+                fresh = asyncio.create_task(s.search(BatchSearch(queries=['new', 'new']), 5))
+                await asyncio.sleep(0)
+            finally:
+                release.set()
+            results = await asyncio.gather(active, waiting, expired, fresh, return_exceptions=True)
+        self.assertEqual(results[2].status_code, 504)
+        self.assertEqual(calls, [['active'], ['first'], ['new', 'new']])
+        self.assertEqual(len(results[3]['results']), 2)
+        self.assertEqual(s.registry.get_sample_value('turnbench_requests_total', {'status': 'timeout'}), 1)
+
+    async def test_coalesced_failure_respects_independent_deadlines(self):
+        with patch('turn_api.monotonic', return_value=1) as clock:
+            def fail(texts, adaptive):
+                clock.return_value = 3
+                raise ValueError('backend unavailable')
+
+            s = Scheduler(fail, 'fp', 2, 2, 'hybrid')
+            self.addAsyncCleanup(s.close)
+            req = Search(query='same')
+            with self.assertLogs('turnbench', level='ERROR'):
+                errors = await asyncio.gather(s.search(req, 1), s.search(req, 5), return_exceptions=True)
+            self.assertEqual([e.status_code for e in errors], [504, 503])
+            self.assertEqual(s.registry.get_sample_value('turnbench_coalesced_total'), 1)
+            self.assertEqual(s.registry.get_sample_value('turnbench_inflight'), 0)
+
+    async def test_auto_route_error_fails_only_one_dispatch(self):
+        class Model:
+            healthy = False
+
+            def allows(self, size, k):
+                if not self.healthy:
+                    raise ValueError('private detail')
+                return False
+
+            __call__ = staticmethod(fake)
+
+        model = Model()
+        s = Scheduler(model, 'auto', 2, 2)
+        self.addAsyncCleanup(s.close)
+        req = BatchSearch(queries=['a', 'b'])
+        with self.assertLogs('turnbench', level='ERROR') as logs, self.assertRaises(fastapi.HTTPException) as exc:
+            await s.search(req, 2)
+        self.assertEqual(exc.exception.status_code, 503)
+        self.assertNotIn('private detail', str(logs.output))
+        self.assertFalse(s.task.done())
+        model.healthy = True
+        reply = await s.search(req, 2)
+        self.assertEqual([r['ids'][0] for r in reply['results']], req.queries)
 
 
 class BundleTests(unittest.TestCase):

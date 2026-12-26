@@ -18,7 +18,7 @@ from batch_bench import stats
 from burst_bench import reference
 from cls_model import PACKED_SHA256
 from fast_demo import thread_limit
-from online_bench import persistent, worker
+from online_bench import LIMIT, persistent, worker
 from ordered_replay import cpu_name
 
 
@@ -156,12 +156,18 @@ async def soak(directory, seconds, warm, cases):
 PATTERNS = ((1, 1), (8, 1), (32, 1), (64, 1), (32, 4))
 
 
-async def matrix(directory, intel, warm, cases):
-    configs = {
+def _matrix_configs(threads):
+    if type(threads) is not int or not 1 <= threads <= 8:
+        raise ValueError('Unexpected matrix thread budget')
+    return {
         'baseline': ('ort', 'fifo', 2),
-        'packed': ('ort-passive', 'fifo', thread_limit()),
-        'hybrid': ('ort-passive', 'hybrid', thread_limit()),
+        'packed': ('ort-passive', 'fifo', threads),
+        'hybrid': ('ort-passive', 'hybrid', threads),
     }
+
+
+async def matrix(directory, intel, warm, cases):
+    configs = _matrix_configs(thread_limit())
     runs = []
     for block in range(2):
         pool = cases[block * 256 : block * 256 + 256]
@@ -185,43 +191,127 @@ async def matrix(directory, intel, warm, cases):
     return {'configs': configs, 'runs': runs}
 
 
-def summary(report):
+def _positive(value):
+    return type(value) in (int, float) and math.isfinite(value) and value > 0
+
+
+def validate_trial(row, *, requests, clients, distinct, cls_only, hybrid):
+    """Cross-check client timings against the single-consumer worker's counters."""
+    elapsed, samples = row['seconds'], row['ms']
+    if (
+        not _positive(elapsed)
+        or not _positive(row['cpu_seconds'])
+        or len(samples) != requests
+        or not all(_positive(v) for v in samples)
+    ):
+        raise ValueError('Invalid timing sample')
+    # Each sender has at most one outstanding request. The reported QPS
+    # cannot imply more simultaneous requests than the configured clients.
+    total_ms = math.fsum(samples)
+    if max(samples) > 1000 * elapsed or total_ms > 1000 * elapsed * clients + 1e-6:
+        raise ValueError('Impossible timing for the recorded concurrency')
+
+    m = row['metrics']
+    for key in ('rows', 'coalesced', 'deferred', 'tokens', 'slots', 'batches', 'bytes'):
+        value = m[key]
+        if type(value) not in (int, float) or not float(value).is_integer() or value < 0:
+            raise ValueError(f'Invalid worker counter: {key}')
+    # Queue waits are summed over logical requests, while the service clock
+    # counts each native batch only once. Both fit within client latency.
+    if (
+        not 0 <= m['wait_s']
+        or not 0 <= m['inference_s'] <= elapsed + 1e-9
+        or 1000 * (m['wait_s'] + m['inference_s']) > total_ms + 1e-6
+    ):
+        raise ValueError('Inconsistent server timing counters')
+    physical, batches = m['rows'], m['batches']
+    if (
+        not distinct <= physical <= requests
+        or physical + m['coalesced'] != requests
+        or not 0 < batches <= physical
+        or requests > min(clients, LIMIT) * batches
+        or m['deferred'] > requests
+        or (m['deferred'] and clients <= LIMIT)
+        or (m['coalesced'] and clients == 1)
+        or (not hybrid and (m['coalesced'] or m['deferred']))
+    ):
+        raise ValueError('Inconsistent dispatch counters')
+    # FP32 BGE returns 512 floats per token, or one vector per physical
+    # input row on a CLS-only path, even if several clients share it.
+    if not physical <= m['tokens'] <= m['slots'] <= 64 * physical or m['bytes'] != 2048 * (
+        physical if cls_only else m['slots']
+    ):
+        raise ValueError('Inconsistent input or output shape')
+    return stats(samples)
+
+
+def _summary(report):
     if report['inputs']['packed'] != PACKED_SHA256:
         raise ValueError('Unexpected graph')
-    rows = report['runs']
-    result = []
+    configs = _matrix_configs(report['thread_budget'])
+    # JSON round-tripping converts the live configuration tuples to lists.
+    if {k: tuple(v) for k, v in report['configs'].items()} != configs:
+        raise ValueError('Unexpected matrix configuration')
+    # Enforce the two counterbalanced blocks, including the workload order.
+    forward = [(name, clients, copies) for name in configs for clients, copies in PATTERNS]
+    expected = [(0, *trial) for trial in forward] + [(1, *trial) for trial in reversed(forward)]
+    results, quality = {}, {}
+    for row, key in zip(report['runs'], expected, strict=True):
+        block, cfg, clients, copies = key
+        if (row['block'], row['config'], row['concurrency'], row['copies']) != key:
+            raise ValueError('Missing or out-of-order matrix trial')
+        samples = validate_trial(
+            row,
+            requests=256,
+            clients=clients,
+            distinct=256 // copies,
+            cls_only=cfg != 'baseline',
+            hybrid=cfg == 'hybrid',
+        )
+        if (
+            row['n'] != 256
+            or not _positive(row['end_rss'])
+            or not row['end_rss'] <= row['sampled_peak_rss']
+            or row['passed'] is not True
+            or row['failures'] != []
+            or row['changed_by_prefix'] != [0] * 10
+            or row['changed_by_rank'] != [0] * 10
+            or row['qps'] != 256 / row['seconds']
+            or samples['p95'] != row['p95']
+            or samples['p50'] != row['p50']
+        ):
+            raise ValueError('Failed ordered comparison')
+        counts = row['rows_per_batch_size']
+        if sum(counts.values()) != 256 or any(
+            not 1 <= int(size) <= min(clients, LIMIT) or type(count) is not int or count < 1
+            for size, count in counts.items()
+        ):
+            raise ValueError('Invalid batch histogram')
+        # A block reuses the exact same labeled queries across client counts
+        # and configurations. Equal ordered rankings must have equal scores.
+        scores = (row['mrr10'], row['recall10'])
+        if (
+            not all(0 <= score <= 1 for score in scores)
+            or quality.setdefault((block, copies), scores) != scores
+        ):
+            raise ValueError('Inconsistent retrieval quality for the same queries')
+        results[key] = row
+    summary_rows = []
     for clients, copies in PATTERNS:
-        for cfg in ('baseline', 'packed', 'hybrid'):
-            pair = [
-                r for r in rows if (r['concurrency'], r['copies'], r['config']) == (clients, copies, cfg)
-            ]
-            if [r['block'] for r in pair] != [0, 1]:
-                raise ValueError('Incomplete pair')
-            for r in pair:
-                m = r['metrics']
-                if (
-                    len(r['ms']) != 256
-                    or not all(math.isfinite(t) and t > 0 for t in r['ms'])
-                    or r['seconds'] <= 0
-                    or not math.isclose(r['qps'] * r['seconds'], 256)
-                    or stats(r['ms'])['p95'] != r['p95']
-                    or stats(r['ms'])['p50'] != r['p50']
-                    or not 0 < m['tokens'] <= m['slots'] <= 64 * m['rows']
-                    or not 256 // copies <= m['rows'] <= 256
-                    or (cfg != 'hybrid' and (m['coalesced'] or m['deferred']))
-                    or r['n'] != 256
-                    or not r['passed']
-                    or r['failures']
-                    or r['changed_by_prefix'] != [0] * 10
-                    or r['metrics']['rows'] + r['metrics']['coalesced'] != r['n']
-                ):
-                    raise ValueError('Failed ordered comparison')
-            result.append(
+        for cfg in configs:
+            pair = [results[block, cfg, clients, copies] for block in (0, 1)]
+            summary_rows.append(
                 [cfg, clients, copies, *[round(median(r[k] for r in pair), 2) for k in ('qps', 'p95')]]
             )
-    if len(rows) != 2 * len(result):
-        raise ValueError('Unexpected trial count')
-    return result
+    return summary_rows
+
+
+def summary(report):
+    """Validate both blocks before exposing any aggregate to the UI."""
+    try:
+        return _summary(report)
+    except (KeyError, TypeError, AttributeError, OverflowError) as exc:
+        raise ValueError(f'Malformed matrix report: {exc}') from exc
 
 
 async def main(args):

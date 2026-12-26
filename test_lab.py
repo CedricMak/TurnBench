@@ -107,7 +107,13 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
             n = len(indices)
             backend = config[0]
             runtime = (
-                {'threads': 2, 'providers': ['CPUExecutionProvider'], 'packed': False, 'spin': True}
+                {
+                    'threads': 2,
+                    'providers': ['CPUExecutionProvider'],
+                    'packed': False,
+                    'spin': True,
+                    'cls_only': False,
+                }
                 if backend == 'ort'
                 else {'devices': ['CPU'], 'cls_only': True}
             )
@@ -118,7 +124,17 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
                 'cpu_seconds': 0.3,
                 'runtime': runtime,
                 'dispatch': config[1],
-                'metrics': {'rows': n, 'coalesced': 0, 'deferred': 0, 'slots': 10 * n, 'tokens': 9 * n},
+                'metrics': {
+                    'wait_s': 0.0,
+                    'inference_s': 0.05,
+                    'rows': n,
+                    'coalesced': 0,
+                    'deferred': 0,
+                    'slots': 10 * n,
+                    'tokens': 9 * n,
+                    'batches': n // 16,
+                    'bytes': 2048 * n * (10 if backend == 'ort' else 1),
+                },
             }
 
         with patch('lab_agent.fixture', return_value=(fixture, [])):

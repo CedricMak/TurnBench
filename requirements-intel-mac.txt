@@ -1,0 +1,11 @@
+# CPython 3.12, macOS x86_64. These native wheels are checked in the Intel job.
+numpy==2.2.6
+onnxruntime==1.23.2
+openvino==2025.4.1
+onnx==1.24.0
+tokenizers==0.22.2
+psutil==7.2.2
+fastapi==0.168.4
+uvicorn==0.58.0
+prometheus-client==0.27.0
+httpx==0.29.0
