@@ -13,7 +13,7 @@ import onnx
 from onnx import helper, TensorProto
 
 from cls_model import build, checked, pack, rewrite
-from cpu_runtime import first_token
+from cpu_runtime import SETTINGS, first_token
 from serving_config import validate_config
 from thread_study import choose
 from remainder_audit import unique_suffix
@@ -35,7 +35,9 @@ class GraphTests(unittest.TestCase):
         x.output(0).set_names({'last_hidden_state'})
         model = first_token(ov.Model([x], [x]))
         data = np.arange(3*7*512, dtype='float32').reshape(3,7,512)
-        value = ov.Core().compile_model(model, 'CPU', {'INFERENCE_NUM_THREADS': 1})([data])[0]
+        # Use the service's FP32 hint. CPU defaults may round the gathered
+        # values to FP16 on Apple Silicon, including odd integers above 2048.
+        value = ov.Core().compile_model(model, 'CPU', SETTINGS)([data])[0]
         np.testing.assert_array_equal(value, data[:, :1])
 
     def test_reject_wrong_output(self):
