@@ -96,3 +96,18 @@ batch. Compare FP32 full stable sort with selected output, normalized
 per-query CLS L2, exact rank changes, MRR and Recall. No query text or
 document IDs saved. This test consumes the remainder of this particular
 pool for future tuning purposes. Documents are shared between splits.
+
+### Persistent clients after the scaling study
+
+The shared HTTPX pool's 32-client P95 regressed even though worker wait
+and compute fell. Retain the original result. To examine dependence on the
+load generator and trial length, compare the frozen choice (8 threads,
+packed, passive) and original two-thread ORT again. Make no further model
+or thread selections. One preconnected client per sender, separate metrics
+connection, all clients warmed with /health and one calibration query
+before timing. Rotate concurrency by block and alternate worker order.
+Run all 512 regression queries per level in each of four blocks, rotating
+the first example by 128. These are repetitions, not new queries. Keep
+the same service, quality checks and deadlines. Report all four levels
+including any regressions. Changes in client pooling, warmup and duration
+mean this comparison cannot isolate a single cause of tail latency.
