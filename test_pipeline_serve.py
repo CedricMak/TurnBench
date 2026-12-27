@@ -10,13 +10,13 @@ from http.client import HTTPConnection
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
 from demo_model import generate
 from inspect_model import inspect
-from pipeline_serve import Runtime, load_config, parse_inputs
+from pipeline_serve import HOST, Handler, Runtime, Server, load_config, parse_inputs
 
 
 class DeploymentTests(unittest.TestCase):
@@ -124,6 +124,15 @@ class DeploymentTests(unittest.TestCase):
         (self.root / 'smoke.txt').write_text('苹果', encoding='utf8')
         runtime.smoke(self.sample)
         runtime.retriever.search.assert_called_once_with('苹果', 1)
+
+    def test_binding_loopback_does_not_need_reverse_dns(self):
+        with (
+            patch('socket.getfqdn', side_effect=AssertionError('unexpected DNS lookup')),
+            Server((HOST, 0), Handler) as service,
+        ):
+            self.assertEqual(service.server_name, HOST)
+            self.assertGreater(service.server_port, 0)
+            self.assertEqual(service.server_address, (HOST, service.server_port))
 
     def test_portable_service(self):
         script = self.root / 'pipeline_serve.py'

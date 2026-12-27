@@ -10,6 +10,7 @@ from hashlib import file_digest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
+from socketserver import TCPServer
 
 import numpy as np
 
@@ -357,6 +358,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer normally resolves a hostname via getfqdn at startup. This
+        # service already knows its numeric loopback address. Reverse DNS can
+        # block for tens of seconds on offline hosts and some macOS runners.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
     def get_request(self):
         conn, client = super().get_request()
         conn.settimeout(10)
