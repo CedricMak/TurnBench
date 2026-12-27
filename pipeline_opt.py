@@ -169,12 +169,18 @@ def _inputs(folder, spec):
     return inputs, hashes
 
 
+def _channel_int8(source, path):
+    # Some older x86 dot-product kernels saturate intermediate pair sums
+    # with full-range weights. Keep per-channel scales for the narrower range.
+    return convert(source, path, per_channel=True, reduce_range=True)
+
+
 def _variants(source, spec, directory, int8):
     skipped = []
     paths = {"original": source}
     operations = [("fp32", _rewrite)]
     if int8:
-        operations.append(("int8", convert))
+        operations.extend([("int8", convert), ("int8-pc", _channel_int8)])
     for label, transform in operations:
         path = directory / f"{label}.onnx"
         try:

@@ -39,7 +39,7 @@ def fold_weight_reshapes(model):
     return folded
 
 
-def convert(path, dest):
+def convert(path, dest, *, per_channel=False, reduce_range=False):
     from onnxruntime.quantization import QuantType, quantize_dynamic
     spec=inspect(path)
     ops=spec['operators']
@@ -53,7 +53,8 @@ def convert(path, dest):
     model=onnx.load(path,load_external_data=False)
     folded=fold_weight_reshapes(model)
     quantize_dynamic(model if folded else str(path),str(dest),op_types_to_quantize=['MatMul','Gemm'],
-                     weight_type=QuantType.QInt8,extra_options={'MatMulConstBOnly':True})
+                     weight_type=QuantType.QInt8,per_channel=per_channel,reduce_range=reduce_range,
+                     extra_options={'MatMulConstBOnly':True})
     quant=inspect(dest)
     quant["folded_weights"]=folded
     if not quant['operators'].get('MatMulInteger'):

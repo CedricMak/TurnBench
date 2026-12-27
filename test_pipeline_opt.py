@@ -42,7 +42,8 @@ class PipelineOptTests(unittest.TestCase):
         json.dumps(report, allow_nan=False)
         self.assertTrue(report["improved"], report["skipped"])
         self.assertTrue(report["validation"])
-        self.assertEqual(report["selected"]["graph"], "int8")
+        self.assertIn(report["selected"]["graph"], {"int8", "int8-pc"})
+        self.assertTrue(opt.inspect(self.model)["operators"].get("MatMulInteger"))
         self.assertEqual(report["selected"]["bytes"], self.model.stat().st_size)
         self.assertLess(report["selected"]["bytes"], report["baseline"]["bytes"])
         self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
@@ -68,12 +69,30 @@ class PipelineOptTests(unittest.TestCase):
             actual = opt.session(self.model, report["selected"]["threads"]).run(["digit"], feed)[0]
             np.testing.assert_array_equal(actual, reference)
 
+    def test_reduced_range_candidate_can_win_without_relaxing_checks(self):
+        # Simulate a runtime where only the per-channel variant is accurate.
+        def guard(path, threads):
+            return "full-range output changed" if path.stem == "int8" else None
+
+        report = opt.tune(self.folder, self.options, guard)
+        self.assertTrue(report["improved"], report["trials"])
+        self.assertEqual(report["selected"]["graph"], "int8-pc")
+        tensors = [numpy_helper.to_array(v) for v in onnx.load(self.model).graph.initializer]
+        weights = next(t for t in tensors if t.dtype == np.int8 and t.shape == (88, 10))
+        self.assertLessEqual(int(np.max(np.abs(weights.astype(np.int16)))), 64)
+        scales = [v for v in onnx.load(self.model).graph.initializer if "scale" in v.name]
+        self.assertTrue(any(list(v.dims) == [10] for v in scales))
+        winner = next(r for r in report["trials"] if r["graph"] == "int8-pc")
+        self.assertEqual(winner["checks"]["sample"]["scores"]["top_changes"], 0)
+        self.assertEqual(winner["checks"]["sample"]["digit"]["different"], 0)
+        self.assertLessEqual(winner["checks"]["sample"]["scores"]["relative_l2"], 0.02)
+
     def test_quality_bar_rejects_smaller_quantized_graph(self):
         report = opt.tune(self.folder, {**self.options, "tolerance": 0})
         quant = next(r for r in report["trials"] if r["graph"] == "int8")
         self.assertFalse(quant["eligible"])
         self.assertFalse(quant["checks"]["sample"]["scores"]["ok"])
-        self.assertNotEqual(report["selected"]["graph"], "int8")
+        self.assertEqual(report["selected"]["graph"], "original")
 
     def test_task_guard_rejects_candidate_and_blocks_bad_baseline(self):
         with self.assertRaisesRegex(ValueError, "bad baseline"):
@@ -119,7 +138,7 @@ class PipelineOptTests(unittest.TestCase):
         self.model.unlink()
         with (
             patch.object(opt, "_rewrite", side_effect=lambda _, p: linear(p, 1, "smaller")),
-            patch.object(opt, "convert", side_effect=lambda _, p: linear(p, 2, "")),
+            patch.object(opt, "convert", side_effect=lambda _, p, **kw: linear(p, 2, "")),
         ):
             report = opt.tune(self.folder, {"objective": "size", "int8": True})
         self.assertTrue(report["improved"])
@@ -150,7 +169,7 @@ class PipelineOptTests(unittest.TestCase):
             report = opt.tune(self.folder, self.options)
         self.assertFalse(report["improved"])
         self.assertEqual(self.source.read_bytes(), self.model.read_bytes())
-        self.assertEqual([r["graph"] for r in report["skipped"]], ["fp32", "int8"])
+        self.assertEqual([r["graph"] for r in report["skipped"]], ["fp32", "int8", "int8-pc"])
 
     def test_malformed_options_and_inputs_never_export(self):
         for malformed in (

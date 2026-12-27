@@ -189,7 +189,7 @@ footer{padding:18px 0 0}
 <option value="latency" data-en="Lower P95 latency">降低 P95 延迟</option>
 <option value="cpu" data-en="Less CPU time per batch">降低每批 CPU 开销</option>
 </select><small id="objectiveNote"></small></label>
-<label class="check"><input type="checkbox" id="int8" checked><span data-en="Include a dynamic INT8 candidate">尝试动态 INT8 量化</span></label>
+<label class="check"><input type="checkbox" id="int8" checked><span data-en="Try dynamic INT8 and reduced-range per-channel INT8">尝试动态 INT8 量化</span></label>
 <small data-en="Supported constant-weight matrix operations only. Unsupported candidates are skipped.">仅量化支持的常量权重矩阵运算。无法转换时跳过该方案。</small>
 <label class="field"><span data-en="Relative L2 limit for float outputs (%)">浮点输出相对 L2 上限（%）</span><input id="tolerance" type="number" min="0" max="100" step="any" required value="2"><small data-en="2% allows a relative L2 error of 0.02 per floating output tensor. Integers must match exactly.">填 2 表示每个浮点输出张量的相对 L2 误差不能超过 0.02。整数输出必须完全一致。</small></label>
 </fieldset>
